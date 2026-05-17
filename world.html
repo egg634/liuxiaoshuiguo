@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>进入世界 - TRAVEL</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+.map-bg {
+  position: fixed;
+  inset: 0;
+  background: url('主世界.jpg') center/180% no-repeat;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.map-bg:active { cursor: grabbing; }
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.3);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── 返回按钮 - 左上角 ── */
+.back-btn {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 10;
+  display: inline-block;
+  background: rgba(0,0,0,.45);
+  border: 2px solid rgba(255,255,255,.35);
+  color: rgba(255,255,255,.9);
+  padding: 8px 16px;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 9px;
+  text-decoration: none;
+  letter-spacing: 2px;
+  box-shadow: 3px 3px 0 rgba(0,0,0,.25);
+  transition: transform .1s, box-shadow .1s, background .15s;
+}
+.back-btn:hover {
+  background: rgba(0,0,0,.6);
+  border-color: rgba(255,255,255,.55);
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 rgba(0,0,0,.3);
+}
+.back-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 rgba(0,0,0,.25);
+}
+
+/* ── 提示语区域 ── */
+.intro-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  transition: opacity .4s ease;
+}
+.intro-wrap.fade-out { opacity: 0; }
+
+.title {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 28px;
+  font-weight: 700;
+  color: rgba(255,255,255,.9);
+  letter-spacing: 6px;
+  text-shadow: 2px 2px 0 rgba(0,0,0,.4);
+  margin-bottom: 12px;
+}
+
+.subtitle {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  color: rgba(255,255,255,.75);
+  letter-spacing: 3px;
+  margin-bottom: 28px;
+  text-shadow: 1px 1px 0 rgba(0,0,0,.4);
+}
+
+.welcome {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: rgba(255,255,255,.8);
+  line-height: 2.4;
+  letter-spacing: 2px;
+  text-align: center;
+  text-shadow: 1px 1px 0 rgba(0,0,0,.4);
+}
+
+.enter-btn {
+  pointer-events: auto;
+  margin-top: 40px;
+  display: inline-block;
+  background: rgba(0,0,0,.45);
+  border: 2px solid rgba(255,255,255,.35);
+  color: rgba(255,255,255,.9);
+  padding: 10px 32px;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 11px;
+  cursor: pointer;
+  letter-spacing: 4px;
+  text-decoration: none;
+  box-shadow: 3px 3px 0 rgba(0,0,0,.25);
+  transition: transform .1s, box-shadow .1s, background .15s;
+}
+.enter-btn:hover {
+  background: rgba(0,0,0,.6);
+  border-color: rgba(255,255,255,.55);
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 rgba(0,0,0,.3);
+}
+.enter-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 rgba(0,0,0,.25);
+}
+</style>
+</head>
+<body>
+<div class="map-bg" id="mapBg"></div>
+<div class="overlay"></div>
+
+<a href="index.html" class="back-btn">← 返回</a>
+
+<div class="intro-wrap" id="introWrap">
+  <h1 class="title">主 世 界</h1>
+  <p class="subtitle">- MAIN WORLD -</p>
+  <p class="welcome">
+    欢迎来到主世界！<br>
+    这里是冒险的起点。<br>
+    探索未知的领域，<br>
+    发现隐藏的秘密。
+  </p>
+  <button class="enter-btn" id="enterBtn">进 入</button>
+</div>
+
+<script>
+(function() {
+  const mapBg = document.getElementById('mapBg');
+  const introWrap = document.getElementById('introWrap');
+  const enterBtn = document.getElementById('enterBtn');
+
+  // ── 地图拖拽 ──
+  let dragging = false;
+  let startX, startY, bgX = 50, bgY = 50;
+
+  function updateBg() {
+    mapBg.style.backgroundPosition = bgX + '% ' + bgY + '%';
+  }
+
+  function clamp(val) {
+    return Math.max(5, Math.min(95, val));
+  }
+
+  mapBg.addEventListener('mousedown', function(e) {
+    dragging = true;
+    startX = e.clientX;
+    startY = e.clientY;
+    mapBg.style.cursor = 'grabbing';
+    e.preventDefault();
+  });
+
+  window.addEventListener('mousemove', function(e) {
+    if (!dragging) return;
+    const dx = (e.clientX - startX) * 0.15;
+    const dy = (e.clientY - startY) * 0.15;
+    bgX = clamp(bgX - dx);
+    bgY = clamp(bgY - dy);
+    updateBg();
+    startX = e.clientX;
+    startY = e.clientY;
+  });
+
+  window.addEventListener('mouseup', function() {
+    dragging = false;
+    mapBg.style.cursor = 'grab';
+  });
+
+  // 触摸支持
+  mapBg.addEventListener('touchstart', function(e) {
+    if (e.touches.length === 1) {
+      dragging = true;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+    }
+  });
+
+  window.addEventListener('touchmove', function(e) {
+    if (!dragging || e.touches.length !== 1) return;
+    const dx = (e.touches[0].clientX - startX) * 0.15;
+    const dy = (e.touches[0].clientY - startY) * 0.15;
+    bgX = clamp(bgX - dx);
+    bgY = clamp(bgY - dy);
+    updateBg();
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+  });
+
+  window.addEventListener('touchend', function() {
+    dragging = false;
+  });
+
+  // ── 进入按钮：隐藏提示语 ──
+  enterBtn.addEventListener('click', function(e) {
+    e.stopPropagation();
+    introWrap.classList.add('fade-out');
+  });
+})();
+</script>
+</body>
+</html>

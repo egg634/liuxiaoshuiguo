@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>fruit_travel</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Caveat:wght@700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: url('背景.jpg') center/cover no-repeat fixed;
+  min-height: 100vh;
+  overflow: hidden;
+  font-family: 'Press Start 2P', 'Courier New', monospace;
+  image-rendering: pixelated;
+}
+
+.container {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+}
+
+.fruit-card {
+  position: absolute;
+  width: 80px;
+  height: 80px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  text-decoration: none;
+  z-index: 1;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: filter .15s, transform .15s;
+}
+
+.fruit-card:hover {
+  z-index: 10;
+  transform: scale(1.12);
+  filter: brightness(1.1) drop-shadow(0 0 12px rgba(255,255,255,.6));
+}
+
+.pixel-art {
+  display: inline-grid;
+  gap: 0;
+  image-rendering: pixelated;
+  pointer-events: none;
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow:
+    6px 6px 0 rgba(0,0,0,.25),
+    0 0 0 4px rgba(255,255,255,.15);
+}
+
+.fruit-name {
+  display: none;
+}
+
+.card-apple  .fruit-name { color: #ffebee; }
+.card-banana .fruit-name { color: #fff8e1; }
+.card-sushi  .fruit-name { color: #fbe9e7; }
+.card-watermelon .fruit-name { color: #e8f5e9; }
+.card-strawberry .fruit-name { color: #fce4ec; }
+.card-avocado .fruit-name { color: #f1f8e9; }
+
+.card-apple  .pixel-art { background: #ffcdd2; box-shadow: 6px 6px 0 rgba(180,0,0,.3), 0 0 0 4px rgba(255,59,48,.2); }
+.card-banana .pixel-art { background: #fff9c4; box-shadow: 6px 6px 0 rgba(180,140,0,.3), 0 0 0 4px rgba(255,204,0,.2); }
+.card-sushi  .pixel-art { background: #ffccbc; box-shadow: 6px 6px 0 rgba(180,50,50,.3), 0 0 0 4px rgba(255,107,107,.2); }
+.card-watermelon .pixel-art { background: #c8e6c9; box-shadow: 6px 6px 0 rgba(0,100,0,.3), 0 0 0 4px rgba(76,175,80,.2); }
+.card-strawberry .pixel-art { background: #f8bbd0; box-shadow: 6px 6px 0 rgba(180,0,60,.3), 0 0 0 4px rgba(255,64,129,.2); }
+.card-avocado .pixel-art { background: #dcedc8; box-shadow: 6px 6px 0 rgba(40,80,0,.3), 0 0 0 4px rgba(124,179,66,.2); }
+
+/* ── Layout Toggle ── */
+.layout-toggle-wrap {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 110;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.swap-label {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 7px;
+  color: rgba(255,255,255,.75);
+  letter-spacing: 1px;
+  text-shadow: 2px 2px 0 rgba(0,0,0,.4);
+  pointer-events: none;
+}
+
+.layout-toggle {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: url('按钮.png') center/cover no-repeat;
+  border: none;
+  cursor: pointer;
+  transition: transform .15s, filter .15s;
+  user-select: none;
+  -webkit-user-select: none;
+  image-rendering: pixelated;
+}
+.layout-toggle:hover {
+  transform: scale(1.15);
+  filter: brightness(1.2) drop-shadow(0 0 4px rgba(255,255,255,.4));
+}
+
+/* ── Menu Box ── */
+.menu-box {
+  position: fixed;
+  top: 50%;
+  right: 36px;
+  transform: translateY(-55%);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 27px;
+}
+
+.menu-box-title {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 23px;
+  color: rgba(255,255,255,.85);
+  letter-spacing: 6px;
+  margin-bottom: 8px;
+  text-shadow: 3px 3px 0 rgba(0,0,0,.35);
+}
+
+.menu-btn {
+  display: block;
+  width: 375px;
+  padding: 12px 24px;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 15px;
+  text-align: center;
+  text-decoration: none;
+  letter-spacing: 3px;
+  border: 2px solid;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, transform .1s, box-shadow .15s;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.menu-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+/* 进入世界 */
+.menu-btn.btn-enter {
+  background:    rgba(237,224,208,.8);
+  color:         #4a3828;
+  border-color:  rgba(200,180,155,.65);
+  box-shadow:    3px 3px 0 rgba(160,140,120,.35);
+}
+.menu-btn.btn-enter:hover {
+  background:   rgba(215,195,155,.88);
+  border-color: rgba(180,155,115,.78);
+  box-shadow:   3px 3px 0 rgba(140,115,90,.5);
+}
+
+/* 探索回顾 */
+.menu-btn.btn-review {
+  background:    rgba(224,228,240,.8);
+  color:         #2e384a;
+  border-color:  rgba(190,198,218,.65);
+  box-shadow:    3px 3px 0 rgba(160,170,190,.35);
+}
+.menu-btn.btn-review:hover {
+  background:   rgba(200,208,228,.88);
+  border-color: rgba(168,178,205,.78);
+  box-shadow:   3px 3px 0 rgba(140,150,175,.5);
+}
+
+/* 未完成的探索 */
+.menu-btn.btn-unfinished {
+  background:    rgba(220,232,224,.8);
+  color:         #2e4034;
+  border-color:  rgba(182,204,190,.65);
+  box-shadow:    3px 3px 0 rgba(150,175,158,.35);
+}
+.menu-btn.btn-unfinished:hover {
+  background:   rgba(190,214,200,.88);
+  border-color: rgba(162,188,172,.78);
+  box-shadow:   3px 3px 0 rgba(130,158,142,.5);
+}
+
+.footer {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 8px;
+  color: rgba(255,255,255,.5);
+  letter-spacing: 2px;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.pixel-particle {
+  position: fixed;
+  image-rendering: pixelated;
+  animation: particleFly 1.0s ease-out forwards;
+  pointer-events: none;
+  z-index: 1000;
+}
+
+@keyframes particleFly {
+  0%   { transform: translate(0,0) scale(1); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; }
+}
+</style>
+</head>
+<body>
+<div class="container" id="container">
+
+  <!-- ── 布局切换按钮 ── -->
+  <div class="layout-toggle-wrap">
+  <span class="swap-label">swap</span>
+  <button class="layout-toggle" id="layoutToggle" title="切换布局"></button>
+</div>
+
+  <!-- ── 菜单方框 ── -->
+  <div class="menu-box">
+    <div class="menu-box-title">T R A V E L</div>
+    <a href="world.html" class="menu-btn btn-enter">进 入 世 界</a>
+    <a href="review.html" class="menu-btn btn-review">探 索 回 顾</a>
+    <a href="unfinished.html" class="menu-btn btn-unfinished">未 完 成 的 探 索</a>
+  </div>
+
+  <a href="apple.html" class="fruit-card card-apple" data-fruit="apple">
+    <div class="pixel-art" id="art-apple"></div>
+    <span class="fruit-name">苹 果</span>
+  </a>
+
+  <a href="banana.html" class="fruit-card card-banana" data-fruit="banana">
+    <div class="pixel-art" id="art-banana"></div>
+    <span class="fruit-name">香 蕉</span>
+  </a>
+
+  <a href="sushi.html" class="fruit-card card-sushi" data-fruit="sushi">
+    <div class="pixel-art" id="art-sushi"></div>
+    <span class="fruit-name">寿 司</span>
+  </a>
+
+  <a href="watermelon.html" class="fruit-card card-watermelon" data-fruit="watermelon">
+    <div class="pixel-art" id="art-watermelon"></div>
+    <span class="fruit-name">西 瓜</span>
+  </a>
+
+  <a href="strawberry.html" class="fruit-card card-strawberry" data-fruit="strawberry">
+    <div class="pixel-art" id="art-strawberry"></div>
+    <span class="fruit-name">草 莓</span>
+  </a>
+
+  <a href="avocado.html" class="fruit-card card-avocado" data-fruit="avocado">
+    <div class="pixel-art" id="art-avocado"></div>
+    <span class="fruit-name">牛 油 果</span>
+  </a>
+
+  <p class="footer">PRESS START</p>
+</div>
+
+<script>
+(function() {
+
+function renderPixelArt(containerId, data, colors, size) {
+  const container = document.getElementById(containerId);
+  const rows = data.length;
+  const cols = data[0].length;
+  container.style.gridTemplateColumns = 'repeat(' + cols + ', ' + size + 'px)';
+  container.style.gridTemplateRows = 'repeat(' + rows + ', ' + size + 'px)';
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const ch = data[r][c];
+      const px = document.createElement('div');
+      px.style.width = size + 'px';
+      px.style.height = size + 'px';
+      px.style.backgroundColor = colors[ch] || colors.bg || 'transparent';
+      container.appendChild(px);
+    }
+  }
+}
+
+const PX = 4; // pixel size
+
+const fruitData = {
+  apple: {
+    data: [
+      '                ',
+      '                ',
+      '      GGGG      ',
+      '       BB       ',
+      '      RRRR      ',
+      '     RRRRRR     ',
+      '    RRRRRRRR    ',
+      '    RRRRRRRR    ',
+      '    RRRRRRRR    ',
+      '    RRRRRRRR    ',
+      '    RRRRRRRR    ',
+      '    RRRRRRRR    ',
+      '     RRRRRR     ',
+      '      RRRR      ',
+      '                ',
+      '                ',
+    ],
+    colors: { bg: '#ffcdd2', R: '#ff3b30', B: '#8B6914', G: '#34c759' }
+  },
+  banana: {
+    data: [
+      '                ',
+      '                ',
+      '                ',
+      '                ',
+      '                ',
+      '        BB      ',
+      '        YY      ',
+      '       YYYY     ',
+      '      YYYYYY    ',
+      '     YYYYYYY    ',
+      '    YYYYYYYY    ',
+      '   YYYYYYYYYY   ',
+      '    YYYYYYYY    ',
+      '      YYYY      ',
+      '                ',
+      '                ',
+    ],
+    colors: { bg: '#fff9c4', Y: '#ffcc00', B: '#8B6914' }
+  },
+  sushi: {
+    data: [
+      '                ',
+      '                ',
+      '                ',
+      '                ',
+      '                ',
+      '                ',
+      '    DDDDDDDD    ',
+      '   DDDDDDDDDD   ',
+      '   WWWWWWWWWW   ',
+      '   WWWWWWWWWW   ',
+      '   WWWWWWWWWW   ',
+      '   WWWWWWWWWW   ',
+      '   SSSSSSSSSS   ',
+      '    SSSSSSSS    ',
+      '                ',
+      '                ',
+    ],
+    colors: { bg: '#ffccbc', S: '#ff6b6b', W: '#fafafa', D: '#2e7d32' }
+  },
+  watermelon: {
+    data: [
+      '                ',
+      '                ',
+      '     GGGGGG     ',
+      '    GGGGGGGG    ',
+      '   GGRRRRRRGG   ',
+      '   GRRRRRRRRG   ',
+      '   GRRRKRRRRG   ',
+      '   GRRRRRKRRG   ',
+      '   GRRRRRRRRG   ',
+      '    GRRRRRRG    ',
+      '     GGGGGG     ',
+      '                ',
+      '                ',
+      '                ',
+      '                ',
+      '                ',
+    ],
+    colors: { bg: '#c8e6c9', G: '#4caf50', R: '#e74c3c', K: '#1a1a1a' }
+  },
+  strawberry: {
+    data: [
+      '                ',
+      '                ',
+      '      GGGG      ',
+      '     GGGGGG     ',
+      '     RRRRRR     ',
+      '    RRRRRRRR    ',
+      '    RRRRRRRR    ',
+      '    RRYRRYRR    ',
+      '    RRRRRRRR    ',
+      '     RRRRRR     ',
+      '      RRRR      ',
+      '                ',
+      '                ',
+      '                ',
+      '                ',
+      '                ',
+    ],
+    colors: { bg: '#f8bbd0', R: '#ff4081', G: '#4caf50', Y: '#ffcc00' }
+  },
+  avocado: {
+    data: [
+      '                ',
+      '                ',
+      '                ',
+      '                ',
+      '                ',
+      '       DD       ',
+      '     DGGGGD     ',
+      '    GGGGGBGG    ',
+      '    GGGBBBGG    ',
+      '    GGGBBBGG    ',
+      '    GGGGGBGG    ',
+      '    GGGGGGGG    ',
+      '    DGGGGGGD    ',
+      '     DDDDDD     ',
+      '                ',
+      '                ',
+    ],
+    colors: { bg: '#dcedc8', D: '#33691e', G: '#7cb342', B: '#5d4037' }
+  }
+};
+
+// 1. Render pixel art
+for (const [name, info] of Object.entries(fruitData)) {
+  renderPixelArt('art-' + name, info.data, info.colors, PX);
+}
+
+// 2. Setup floating animation
+const container = document.getElementById('container');
+const cardEls = [...document.querySelectorAll('.fruit-card')];
+
+const cards = cardEls.map(el => ({
+  el: el,
+  w: el.offsetWidth,
+  h: el.offsetHeight,
+  x: 0,
+  y: 0,
+  vx: 0,
+  vy: 0,
+  hovered: false,
+  slicing: false,
+  dirTimer: 0,
+  baseSpeed: 0.1 + Math.random() * 0.15,
+}));
+
+const MARGIN = 20;
+
+function rectsOverlap(a, b) {
+  return !(a.x + a.w + 8 <= b.x - 8 || b.x + b.w + 8 <= a.x - 8 ||
+           a.y + a.h + 8 <= b.y - 8 || b.y + b.h + 8 <= a.y - 8);
+}
+
+// 3. Initial placement
+function placeCards() {
+  const cw = container.clientWidth;
+  const ch = container.clientHeight;
+
+  for (const card of cards) {
+    let placed = false;
+    for (let attempt = 0; attempt < 500; attempt++) {
+      const nx = MARGIN + Math.random() * Math.max(0, cw - card.w - MARGIN * 2);
+      const ny = MARGIN + Math.random() * Math.max(0, ch - card.h - MARGIN * 2);
+      card.x = nx;
+      card.y = ny;
+
+      let overlap = false;
+      for (const other of cards) {
+        if (other === card) continue;
+        if (other.x === 0 && other.y === 0 && other.vx === 0 && other.vy === 0) continue;
+        if (rectsOverlap(card, other)) { overlap = true; break; }
+      }
+      if (!overlap) { placed = true; break; }
+    }
+    if (!placed) {
+      const idx = cards.indexOf(card);
+      card.x = MARGIN + (idx % 3) * ((cw - MARGIN * 2) / 3) + ((cw - MARGIN * 2) / 3 - card.w) / 2;
+      card.y = MARGIN + Math.floor(idx / 3) * ((ch - MARGIN * 2) / 2) + ((ch - MARGIN * 2) / 2 - card.h) / 2;
+    }
+
+    const angle = Math.random() * Math.PI * 2;
+    card.vx = Math.cos(angle) * card.baseSpeed;
+    card.vy = Math.sin(angle) * card.baseSpeed;
+    card.dirTimer = 60 + Math.random() * 180;
+    card.el.style.left = card.x + 'px';
+    card.el.style.top = card.y + 'px';
+  }
+}
+
+// 4. Animation loop
+function getBounds() {
+  return { w: container.clientWidth, h: container.clientHeight };
+}
+
+let layoutMode = 'grid';
+
+function getBtnCenterY(selector) {
+  const btn = document.querySelector(selector);
+  const r = btn.getBoundingClientRect();
+  return r.top + r.height / 2;
+}
+
+function setGridLayout() {
+  const bounds = getBounds();
+  const cols = 3;
+  const gridLeft = MARGIN;
+  const gridWidth = bounds.w - 36 - 375 - 24 - MARGIN - 40; // leave room for menu on right
+  const cellW = gridWidth / cols;
+
+  const btn1Y = getBtnCenterY('.btn-enter');
+  const btn3Y = getBtnCenterY('.btn-unfinished');
+
+  cards.forEach((card, i) => {
+    const col = i % cols;
+    const row = Math.floor(i / cols);
+    card.x = gridLeft + col * cellW + (cellW - card.w) / 2;
+    card.y = (row === 0 ? btn1Y : btn3Y) - card.h / 2;
+    card.vx = 0;
+    card.vy = 0;
+    card.el.style.left = card.x + 'px';
+    card.el.style.top = card.y + 'px';
+    card.el.style.transition = 'left .4s ease, top .4s ease';
+  });
+}
+
+function setRandomLayout() {
+  cards.forEach(c => {
+    c.el.style.transition = '';
+    const angle = Math.random() * Math.PI * 2;
+    c.vx = Math.cos(angle) * c.baseSpeed;
+    c.vy = Math.sin(angle) * c.baseSpeed;
+    c.dirTimer = 60 + Math.random() * 180;
+  });
+}
+
+function animate() {
+  if (layoutMode === 'grid') {
+    requestAnimationFrame(animate);
+    return;
+  }
+
+  const bounds = getBounds();
+
+  for (const card of cards) {
+    if (card.hovered || card.slicing) continue;
+
+    card.dirTimer--;
+    if (card.dirTimer <= 0) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 0.06 + Math.random() * 0.25;
+      card.vx = Math.cos(angle) * speed;
+      card.vy = Math.sin(angle) * speed;
+      card.dirTimer = 150 + Math.random() * 300;
+    }
+
+    let nx = card.x + card.vx;
+    let ny = card.y + card.vy;
+
+    // Wall bounce
+    if (nx < MARGIN) { nx = MARGIN; card.vx = Math.abs(card.vx); card.dirTimer = 30 + Math.random() * 60; }
+    if (nx + card.w > bounds.w - MARGIN) { nx = bounds.w - MARGIN - card.w; card.vx = -Math.abs(card.vx); card.dirTimer = 30 + Math.random() * 60; }
+    if (ny < MARGIN) { ny = MARGIN; card.vy = Math.abs(card.vy); card.dirTimer = 30 + Math.random() * 60; }
+    if (ny + card.h > bounds.h - MARGIN) { ny = bounds.h - MARGIN - card.h; card.vy = -Math.abs(card.vy); card.dirTimer = 30 + Math.random() * 60; }
+
+    // Card-to-card collision with push-apart
+    for (const other of cards) {
+      if (other === card) continue;
+      if (other.hovered) continue;
+      if (rectsOverlap({ x: nx, y: ny, w: card.w, h: card.h }, { x: other.x, y: other.y, w: other.w, h: other.h })) {
+        const cx1 = nx + card.w / 2;
+        const cy1 = ny + card.h / 2;
+        const cx2 = other.x + other.w / 2;
+        const cy2 = other.y + other.h / 2;
+
+        const olX = Math.min(nx + card.w + 8, other.x + other.w + 8) - Math.max(nx - 8, other.x - 8);
+        const olY = Math.min(ny + card.h + 8, other.y + other.h + 8) - Math.max(ny - 8, other.y - 8);
+
+        if (olX < olY) {
+          const sign = cx1 < cx2 ? -1 : 1;
+          nx += sign * (olX + 6);
+          card.vx = Math.abs(card.vx) * sign;
+        } else {
+          const sign = cy1 < cy2 ? -1 : 1;
+          ny += sign * (olY + 6);
+          card.vy = Math.abs(card.vy) * sign;
+        }
+        card.dirTimer = 15 + Math.random() * 30;
+        break;
+      }
+    }
+
+    card.x = nx;
+    card.y = ny;
+    card.el.style.left = card.x + 'px';
+    card.el.style.top = card.y + 'px';
+  }
+
+  requestAnimationFrame(animate);
+}
+
+// 5. Hover & Click// 5. Hover & Click-to-Burst
+let burstCount = 0;
+
+function burstCard(card) {
+  if (card.slicing) return;
+  card.slicing = true;
+  card.hovered = true;
+
+  const artEl = card.el.querySelector('.pixel-art');
+  const nameEl = card.el.querySelector('.fruit-name');
+  const fruitName = card.el.dataset.fruit;
+  const href = card.el.href;
+  const rect = artEl.getBoundingClientRect();
+
+  // Pixel particles — spawn from fruit colors
+  const info = fruitData[fruitName];
+  const colorKeys = Object.keys(info.colors).filter(k => k !== 'bg');
+  const particleCount = 24;
+  const animDuration = layoutMode === 'grid' ? '0.55s' : '1.0s';
+  for (let i = 0; i < particleCount; i++) {
+    const p = document.createElement('div');
+    p.className = 'pixel-particle';
+    const size = 4.5 + Math.random() * 6;
+    const color = info.colors[colorKeys[Math.floor(Math.random() * colorKeys.length)]];
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 50 + Math.random() * 80;
+    p.style.cssText = `
+      position: fixed;
+      width: ${size}px;
+      height: ${size}px;
+      background: ${color};
+      left: ${rect.left + rect.width * 0.25 + Math.random() * rect.width * 0.5}px;
+      top: ${rect.top + rect.height * 0.25 + Math.random() * rect.height * 0.5}px;
+      --dx: ${Math.cos(angle) * dist}px;
+      --dy: ${Math.sin(angle) * dist}px;
+      box-shadow: 0 0 4px ${color};
+      animation-duration: ${animDuration};
+    `;
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), layoutMode === 'grid' ? 700 : 1100);
+  }
+
+  // Hide original card contents
+  artEl.style.opacity = '0';
+  if (nameEl) nameEl.style.opacity = '0';
+
+  if (layoutMode === 'random') {
+    // Moving mode: no navigation, track burst count
+    burstCount++;
+    if (burstCount >= cards.length) {
+      // All cards burst — reset to grid
+      setTimeout(() => {
+        burstCount = 0;
+        cards.forEach(c => {
+          c.slicing = false;
+          c.hovered = false;
+          c.el.querySelector('.pixel-art').style.opacity = '';
+          const n = c.el.querySelector('.fruit-name');
+          if (n) n.style.opacity = '';
+        });
+        layoutMode = 'grid';
+        setGridLayout();
+      }, 1000);
+    }
+  } else {
+    // Grid mode: navigate after animation
+    setTimeout(() => {
+      window.location.href = href;
+    }, 500);
+  }
+}
+
+for (const card of cards) {
+  card.el.addEventListener('mouseenter', () => {
+    if (!card.slicing) card.hovered = true;
+  });
+  card.el.addEventListener('mouseleave', () => {
+    if (!card.slicing) {
+      card.hovered = false;
+      if (layoutMode === 'random') {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 0.1 + Math.random() * 0.2;
+        card.vx = Math.cos(angle) * speed;
+        card.vy = Math.sin(angle) * speed;
+        card.dirTimer = 120 + Math.random() * 180;
+      }
+    }
+  });
+  card.el.addEventListener('click', (e) => {
+    e.preventDefault();
+    burstCard(card);
+  });
+}
+
+// 6. Layout toggle
+document.getElementById('layoutToggle').addEventListener('click', () => {
+  if (layoutMode === 'random') {
+    layoutMode = 'grid';
+    setGridLayout();
+  } else {
+    layoutMode = 'random';
+    setRandomLayout();
+  }
+});
+
+// 7. Resize
+let rt;
+window.addEventListener('resize', () => {
+  clearTimeout(rt);
+  rt = setTimeout(() => {
+    if (layoutMode === 'grid') {
+      setGridLayout();
+    } else {
+      const b = getBounds();
+      for (const c of cards) {
+        c.x = Math.max(MARGIN, Math.min(c.x, b.w - MARGIN - c.w));
+        c.y = Math.max(MARGIN, Math.min(c.y, b.h - MARGIN - c.h));
+        c.el.style.left = c.x + 'px';
+        c.el.style.top = c.y + 'px';
+      }
+    }
+  }, 200);
+});
+
+setGridLayout();
+requestAnimationFrame(animate);
+
+})();
+</script>
+</body>
+</html>

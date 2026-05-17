@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>香蕉 - 六小水果</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: #fff8e1;
+  background-image:
+    linear-gradient(rgba(251,192,45,.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(251,192,45,.06) 1px, transparent 1px);
+  background-size: 16px 16px;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Press Start 2P', 'Courier New', monospace;
+  image-rendering: pixelated;
+}
+
+.page {
+  max-width: 500px;
+  width: 100%;
+  padding: 32px 20px;
+  text-align: center;
+}
+
+.pixel-art {
+  display: inline-grid;
+  gap: 0;
+  margin-bottom: 20px;
+}
+
+.fruit-title {
+  font-size: 26px;
+  color: #f9a825;
+  text-shadow: 3px 3px 0 rgba(249,168,37,.15);
+  letter-spacing: 4px;
+  margin-bottom: 8px;
+}
+
+.subtitle {
+  font-size: 10px;
+  color: #fbc02d;
+  letter-spacing: 2px;
+  margin-bottom: 36px;
+}
+
+.card {
+  background: #fff;
+  border: 4px solid #ffe082;
+  box-shadow:
+    6px 6px 0 #ffecb3,
+    inset -2px -2px 0 #fff8e1,
+    inset 2px 2px 0 #fff;
+  padding: 28px 20px;
+  margin-bottom: 28px;
+}
+
+.welcome {
+  font-size: 11px;
+  color: #f57f17;
+  line-height: 2;
+  letter-spacing: 1px;
+}
+
+.back-btn {
+  display: inline-block;
+  background: #fff;
+  border: 3px solid #ffe082;
+  color: #f9a825;
+  padding: 12px 24px;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 10px;
+  text-decoration: none;
+  letter-spacing: 2px;
+  box-shadow: 4px 4px 0 #ffecb3;
+  transition: transform .1s, box-shadow .1s;
+}
+
+.back-btn:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 #ffecb3;
+}
+
+.back-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 #ffecb3;
+}
+
+.blink {
+  animation: blink 1s steps(2) infinite;
+  display: inline-block;
+  color: #ffe082;
+}
+
+@keyframes blink { 50% { opacity: 0; } }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="pixel-art" id="fruit-art"></div>
+  <h1 class="fruit-title">香 蕉</h1>
+  <p class="subtitle">- BANANA -</p>
+
+  <div class="card">
+    <p class="welcome">
+      欢迎来到香蕉的世界！<br>
+      这里是黄色的像素乐园。<br>
+      香蕉，软糯而香甜，<br>
+      带着热带的气息。
+    </p>
+  </div>
+
+  <a href="index.html" class="back-btn">← 返回主页</a>
+  <p style="margin-top:20px;font-size:9px;color:#ffe082;letter-spacing:2px;">
+    <span class="blink">■</span> BANANA
+  </p>
+
+</div>
+
+<script>
+(function() {
+  const data = [
+    '            ',
+    '    YYY     ',
+    '   YYYYY    ',
+    '  YYYYYY    ',
+    '  YYYYYY    ',
+    '   YYYYYY   ',
+    '    YYYYY   ',
+    '     YYYY   ',
+    '      YYY   ',
+    '       Y    ',
+    '      BB    ',
+    '            ',
+  ];
+  const colors = { Y: '#ffcc00', B: '#8B6914' };
+  const size = 6;
+  const container = document.getElementById('fruit-art');
+  container.style.gridTemplateColumns = 'repeat(' + data[0].length + ', ' + size + 'px)';
+  container.style.gridTemplateRows = 'repeat(' + data.length + ', ' + size + 'px)';
+  for (let r = 0; r < data.length; r++) {
+    for (let c = 0; c < data[r].length; c++) {
+      const px = document.createElement('div');
+      px.style.width = size + 'px';
+      px.style.height = size + 'px';
+      px.style.backgroundColor = colors[data[r][c]] || 'transparent';
+      container.appendChild(px);
+    }
+  }
+})();
+</script>
+</body>
+</html>

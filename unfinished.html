@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>未完成的探索 - TRAVEL</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: url('未完成.jpg') center/cover no-repeat fixed;
+  min-height: 100vh;
+  font-family: 'Press Start 2P', 'Courier New', monospace;
+  image-rendering: pixelated;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.3);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── 返回按钮 - 左上角 ── */
+.back-btn {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 10;
+  display: inline-block;
+  background: rgba(0,0,0,.45);
+  border: 2px solid rgba(255,255,255,.35);
+  color: rgba(255,255,255,.9);
+  padding: 8px 16px;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 9px;
+  text-decoration: none;
+  letter-spacing: 2px;
+  box-shadow: 3px 3px 0 rgba(0,0,0,.25);
+  transition: transform .1s, box-shadow .1s, background .15s;
+}
+.back-btn:hover {
+  background: rgba(0,0,0,.6);
+  border-color: rgba(255,255,255,.55);
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 rgba(0,0,0,.3);
+}
+.back-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 rgba(0,0,0,.25);
+}
+
+/* ── 提示语区域 ── */
+.intro-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  transition: opacity .4s ease;
+}
+.intro-wrap.fade-out { opacity: 0; }
+
+.title {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 28px;
+  font-weight: 700;
+  color: rgba(255,255,255,.9);
+  letter-spacing: 6px;
+  text-shadow: 2px 2px 0 rgba(0,0,0,.4);
+  margin-bottom: 12px;
+}
+
+.subtitle {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  color: rgba(255,255,255,.75);
+  letter-spacing: 3px;
+  margin-bottom: 28px;
+  text-shadow: 1px 1px 0 rgba(0,0,0,.4);
+}
+
+.welcome {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: rgba(255,255,255,.8);
+  line-height: 2.4;
+  letter-spacing: 2px;
+  text-align: center;
+  text-shadow: 1px 1px 0 rgba(0,0,0,.4);
+}
+
+.enter-btn {
+  pointer-events: auto;
+  margin-top: 40px;
+  display: inline-block;
+  background: rgba(0,0,0,.45);
+  border: 2px solid rgba(255,255,255,.35);
+  color: rgba(255,255,255,.9);
+  padding: 10px 32px;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 11px;
+  cursor: pointer;
+  letter-spacing: 4px;
+  text-decoration: none;
+  box-shadow: 3px 3px 0 rgba(0,0,0,.25);
+  transition: transform .1s, box-shadow .1s, background .15s;
+}
+.enter-btn:hover {
+  background: rgba(0,0,0,.6);
+  border-color: rgba(255,255,255,.55);
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 rgba(0,0,0,.3);
+}
+.enter-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 rgba(0,0,0,.25);
+}
+</style>
+</head>
+<body>
+<div class="overlay"></div>
+
+<a href="index.html" class="back-btn">← 返回</a>
+
+<div class="intro-wrap" id="introWrap">
+  <h1 class="title">未 完 成 的 探 索</h1>
+  <p class="subtitle">- UNFINISHED -</p>
+  <p class="welcome">
+    还有未完成的冒险<br>
+    在前方等待着你。<br>
+    继续前行，<br>
+    直到世界的尽头。
+  </p>
+  <button class="enter-btn" id="enterBtn">进 入</button>
+</div>
+
+<script>
+document.getElementById('enterBtn').addEventListener('click', function() {
+  document.getElementById('introWrap').classList.add('fade-out');
+});
+</script>
+</body>
+</html>
