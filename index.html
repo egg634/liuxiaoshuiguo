@@ -24,8 +24,8 @@ body {
 
 .fruit-card {
   position: absolute;
-  width: 80px;
-  height: 80px;
+  width: 96px;
+  height: 96px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -35,13 +35,13 @@ body {
   z-index: 1;
   user-select: none;
   -webkit-user-select: none;
-  transition: filter .15s, transform .15s;
+  transition: filter .2s, transform .25s cubic-bezier(.34,1.56,.64,1);
 }
 
 .fruit-card:hover {
   z-index: 10;
-  transform: scale(1.12);
-  filter: brightness(1.1) drop-shadow(0 0 12px rgba(255,255,255,.6));
+  transform: scale(1.2);
+  filter: brightness(1.15) drop-shadow(0 0 18px rgba(255,255,255,.7));
 }
 
 .pixel-art {
@@ -66,6 +66,7 @@ body {
 .card-watermelon .fruit-name { color: #e8f5e9; }
 .card-strawberry .fruit-name { color: #fce4ec; }
 .card-avocado .fruit-name { color: #f1f8e9; }
+.card-grape   .fruit-name { color: #f3e5f5; }
 
 .card-apple  .pixel-art { background: #ffcdd2; box-shadow: 6px 6px 0 rgba(180,0,0,.3), 0 0 0 4px rgba(255,59,48,.2); }
 .card-banana .pixel-art { background: #fff9c4; box-shadow: 6px 6px 0 rgba(180,140,0,.3), 0 0 0 4px rgba(255,204,0,.2); }
@@ -73,6 +74,7 @@ body {
 .card-watermelon .pixel-art { background: #c8e6c9; box-shadow: 6px 6px 0 rgba(0,100,0,.3), 0 0 0 4px rgba(76,175,80,.2); }
 .card-strawberry .pixel-art { background: #f8bbd0; box-shadow: 6px 6px 0 rgba(180,0,60,.3), 0 0 0 4px rgba(255,64,129,.2); }
 .card-avocado .pixel-art { background: #dcedc8; box-shadow: 6px 6px 0 rgba(40,80,0,.3), 0 0 0 4px rgba(124,179,66,.2); }
+.card-grape   .pixel-art { background: #f3e5f5; box-shadow: 6px 6px 0 rgba(80,0,100,.3), 0 0 0 4px rgba(156,39,176,.2); }
 
 /* ── Layout Toggle ── */
 .layout-toggle-wrap {
@@ -270,6 +272,11 @@ body {
     <span class="fruit-name">牛 油 果</span>
   </a>
 
+  <a href="grape.html" class="fruit-card card-grape" data-fruit="grape">
+    <div class="pixel-art" id="art-grape"></div>
+    <span class="fruit-name">葡 萄</span>
+  </a>
+
   <p class="footer">PRESS START</p>
 </div>
 
@@ -295,7 +302,7 @@ function renderPixelArt(containerId, data, colors, size) {
   }
 }
 
-const PX = 4; // pixel size
+const PX = 5; // pixel size
 
 const fruitData = {
   apple: {
@@ -423,6 +430,27 @@ const fruitData = {
       '                ',
     ],
     colors: { bg: '#dcedc8', D: '#33691e', G: '#7cb342', B: '#5d4037' }
+  },
+  grape: {
+    data: [
+      '                ',
+      '                ',
+      '      GGGG      ',
+      '       GG       ',
+      '     PPPPPP     ',
+      '    PPPPPPPP    ',
+      '    PPLPLPPP    ',
+      '    PPPLPPLP    ',
+      '    PPLLPPPL    ',
+      '    PPPPPPP     ',
+      '    PPPPLPPP    ',
+      '    PPPPLPPP    ',
+      '    PPPPPPPP    ',
+      '     PPPPPP     ',
+      '                ',
+      '                ',
+    ],
+    colors: { bg: '#f3e5f5', P: '#9c27b0', L: '#ce93d8', G: '#4caf50' }
   }
 };
 
@@ -446,7 +474,7 @@ const cards = cardEls.map(el => ({
   hovered: false,
   slicing: false,
   dirTimer: 0,
-  baseSpeed: 0.1 + Math.random() * 0.15,
+  baseSpeed: 0.25 + Math.random() * 0.25,
 }));
 
 const MARGIN = 20;
@@ -499,33 +527,50 @@ function getBounds() {
 
 let layoutMode = 'grid';
 
-function getBtnCenterY(selector) {
-  const btn = document.querySelector(selector);
-  const r = btn.getBoundingClientRect();
-  return r.top + r.height / 2;
-}
-
 function setGridLayout() {
   const bounds = getBounds();
-  const cols = 3;
-  const gridLeft = MARGIN;
-  const gridWidth = bounds.w - 36 - 375 - 24 - MARGIN - 40; // leave room for menu on right
-  const cellW = gridWidth / cols;
 
-  const btn1Y = getBtnCenterY('.btn-enter');
-  const btn3Y = getBtnCenterY('.btn-unfinished');
+  // Flower/Cross layout — 3 staggered columns
+  // Center col (3 cards): 0, 3, 6
+  // Left col  (2 cards): 1, 4 — offset down by half-step
+  // Right col (2 cards): 2, 5 — offset down by half-step
+  const cardSize = 96;
+  const vGap = 14;
+  const hGap = 10;
+  const colStep = cardSize + hGap;
+  const halfStep = (cardSize + vGap) / 2;
 
-  cards.forEach((card, i) => {
-    const col = i % cols;
-    const row = Math.floor(i / cols);
-    card.x = gridLeft + col * cellW + (cellW - card.w) / 2;
-    card.y = (row === 0 ? btn1Y : btn3Y) - card.h / 2;
+  const centerCards = [0, 3, 6];
+  const leftCards   = [1, 4];
+  const rightCards  = [2, 5];
+
+  const clusterW = 2 * colStep + cardSize;
+  const clusterH = 3 * cardSize + 2 * vGap;
+
+  // Center in available space
+  const menuZone = 380;
+  const availLeft = 50;
+  const availW = bounds.w - menuZone - availLeft;
+  const cx = availLeft + availW / 2;
+  const cy = bounds.h / 2;
+
+  const startX = cx - clusterW / 2;
+  const startY = cy - clusterH / 2;
+
+  function place(cardIdx, col, row, yOff) {
+    const card = cards[cardIdx];
+    card.x = startX + col * colStep;
+    card.y = startY + yOff + row * (cardSize + vGap);
     card.vx = 0;
     card.vy = 0;
     card.el.style.left = card.x + 'px';
     card.el.style.top = card.y + 'px';
-    card.el.style.transition = 'left .4s ease, top .4s ease';
-  });
+    card.el.style.transition = 'left .6s cubic-bezier(.25,.8,.25,1.4), top .6s cubic-bezier(.25,.8,.25,1.4)';
+  }
+
+  centerCards.forEach((ci, i) => place(ci, 1, i, 0));
+  leftCards.forEach((ci, i)   => place(ci, 0, i, halfStep));
+  rightCards.forEach((ci, i)  => place(ci, 2, i, halfStep));
 }
 
 function setRandomLayout() {
@@ -552,10 +597,10 @@ function animate() {
     card.dirTimer--;
     if (card.dirTimer <= 0) {
       const angle = Math.random() * Math.PI * 2;
-      const speed = 0.06 + Math.random() * 0.25;
+      const speed = 0.2 + Math.random() * 0.4;
       card.vx = Math.cos(angle) * speed;
       card.vy = Math.sin(angle) * speed;
-      card.dirTimer = 150 + Math.random() * 300;
+      card.dirTimer = 100 + Math.random() * 200;
     }
 
     let nx = card.x + card.vx;
@@ -603,7 +648,7 @@ function animate() {
   requestAnimationFrame(animate);
 }
 
-// 5. Hover & Click// 5. Hover & Click-to-Burst
+// 5. Hover & Click-to-Burst
 let burstCount = 0;
 
 function burstCard(card) {
@@ -650,10 +695,9 @@ function burstCard(card) {
   if (nameEl) nameEl.style.opacity = '0';
 
   if (layoutMode === 'random') {
-    // Moving mode: no navigation, track burst count
+    // Floating mode: track burst count, no navigation
     burstCount++;
     if (burstCount >= cards.length) {
-      // All cards burst — reset to grid
       setTimeout(() => {
         burstCount = 0;
         cards.forEach(c => {
@@ -665,10 +709,10 @@ function burstCard(card) {
         });
         layoutMode = 'grid';
         setGridLayout();
-      }, 1000);
+      }, 1200);
     }
   } else {
-    // Grid mode: navigate after animation
+    // Grid mode: navigate after burst
     setTimeout(() => {
       window.location.href = href;
     }, 500);
@@ -684,10 +728,10 @@ for (const card of cards) {
       card.hovered = false;
       if (layoutMode === 'random') {
         const angle = Math.random() * Math.PI * 2;
-        const speed = 0.1 + Math.random() * 0.2;
+        const speed = 0.25 + Math.random() * 0.35;
         card.vx = Math.cos(angle) * speed;
         card.vy = Math.sin(angle) * speed;
-        card.dirTimer = 120 + Math.random() * 180;
+        card.dirTimer = 80 + Math.random() * 140;
       }
     }
   });

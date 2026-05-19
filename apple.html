@@ -3,157 +3,279 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>苹果 - 六小水果</title>
+<title>苹果 · 日志</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
-*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
 
-body {
-  background: #ffebee;
+body{
+  min-height:100vh;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Press Start 2P',monospace;
+  image-rendering:pixelated;
+  background:#ffebee;
   background-image:
-    linear-gradient(rgba(229,57,53,.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(229,57,53,.06) 1px, transparent 1px);
-  background-size: 16px 16px;
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: 'Press Start 2P', 'Courier New', monospace;
-  image-rendering: pixelated;
+    linear-gradient(rgba(229,57,53,.05) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(229,57,53,.05) 1px,transparent 1px);
+  background-size:16px 16px;
+  padding:20px;
 }
 
-.page {
-  max-width: 500px;
-  width: 100%;
-  padding: 32px 20px;
-  text-align: center;
+.page{width:100%;max-width:520px}
+
+/* header */
+.header{
+  display:flex;align-items:center;gap:16px;
+  margin-bottom:28px;
+}
+.back-btn{
+  display:inline-block;
+  background:#fff;border:2px solid #ef9a9a;
+  color:#c62828;padding:8px 14px;
+  font-family:'Press Start 2P',monospace;font-size:8px;
+  text-decoration:none;letter-spacing:1px;
+  box-shadow:3px 3px 0 #ffcdd2;
+  transition:transform .1s,box-shadow .1s;
+  flex-shrink:0;
+}
+.back-btn:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 #ffcdd2}
+.back-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #ffcdd2}
+
+.title-area{text-align:left}
+.fruit-name{font-size:20px;color:#c62828;letter-spacing:3px;text-shadow:2px 2px 0 rgba(198,40,40,.1)}
+.fruit-sub{font-size:8px;color:#ef5350;letter-spacing:2px;margin-top:4px}
+
+/* pixel art block */
+.art-block{
+  display:flex;justify-content:center;margin-bottom:24px;
+}
+.pixel-art{display:inline-grid;gap:0;border-radius:50%;overflow:hidden;
+  box-shadow:5px 5px 0 rgba(0,0,0,.2),0 0 0 3px rgba(255,255,255,.3)}
+
+/* card style */
+.card{
+  background:#fff;border:3px solid #ef9a9a;
+  box-shadow:5px 5px 0 #ffcdd2,inset -1px -1px 0 #ffebee,inset 1px 1px 0 #fff;
+  padding:20px;margin-bottom:20px;
+}
+.card-title{
+  font-size:10px;color:#c62828;letter-spacing:2px;
+  margin-bottom:14px;padding-bottom:10px;
+  border-bottom:2px dashed #ffcdd2;
 }
 
-.pixel-art {
-  display: inline-grid;
-  gap: 0;
-  margin-bottom: 20px;
+/* todo */
+.todo-item{
+  display:flex;align-items:center;gap:10px;
+  padding:8px 0;border-bottom:1px solid #ffebee;
 }
-
-.fruit-title {
-  font-size: 26px;
-  color: #c62828;
-  text-shadow: 3px 3px 0 rgba(198,40,40,.15);
-  letter-spacing: 4px;
-  margin-bottom: 8px;
+.todo-item input[type=checkbox]{
+  appearance:none;-webkit-appearance:none;
+  width:18px;height:18px;flex-shrink:0;
+  border:2px solid #ef9a9a;cursor:pointer;
+  position:relative;image-rendering:pixelated;
 }
-
-.subtitle {
-  font-size: 10px;
-  color: #ef5350;
-  letter-spacing: 2px;
-  margin-bottom: 36px;
+.todo-item input[type=checkbox]:checked{background:#ef9a9a}
+.todo-item input[type=checkbox]:checked::after{
+  content:'✓';position:absolute;top:-2px;left:2px;
+  font-size:12px;color:#fff;font-family:'Press Start 2P',monospace;
 }
-
-.card {
-  background: #fff;
-  border: 4px solid #ef9a9a;
-  box-shadow:
-    6px 6px 0 #ffcdd2,
-    inset -2px -2px 0 #ffebee,
-    inset 2px 2px 0 #fff;
-  padding: 28px 20px;
-  margin-bottom: 28px;
+.todo-text{
+  font-size:9px;color:#5d4037;flex:1;letter-spacing:1px;
+  word-break:break-all;
 }
-
-.welcome {
-  font-size: 11px;
-  color: #c62828;
-  line-height: 2;
-  letter-spacing: 1px;
+.todo-text.done{text-decoration:line-through;color:#ccc}
+.todo-del{
+  background:none;border:none;color:#ef9a9a;cursor:pointer;
+  font-family:'Press Start 2P',monospace;font-size:8px;padding:4px;
+  opacity:.5;transition:opacity .15s;
 }
+.todo-del:hover{opacity:1}
 
-.back-btn {
-  display: inline-block;
-  background: #fff;
-  border: 3px solid #ef9a9a;
-  color: #c62828;
-  padding: 12px 24px;
-  font-family: 'Press Start 2P', monospace;
-  font-size: 10px;
-  text-decoration: none;
-  letter-spacing: 2px;
-  box-shadow: 4px 4px 0 #ffcdd2;
-  transition: transform .1s, box-shadow .1s;
+.add-todo{
+  display:flex;gap:8px;margin-top:10px;
 }
-
-.back-btn:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: 6px 6px 0 #ffcdd2;
+.add-todo input{
+  flex:1;padding:8px 10px;
+  font-family:'Press Start 2P',monospace;font-size:8px;
+  border:2px solid #ffcdd2;outline:none;
+  color:#c62828;letter-spacing:1px;
 }
-
-.back-btn:active {
-  transform: translate(2px, 2px);
-  box-shadow: 2px 2px 0 #ffcdd2;
+.add-todo input:focus{border-color:#ef9a9a}
+.add-todo button{
+  background:#fff;border:2px solid #ef9a9a;
+  color:#c62828;padding:8px 14px;
+  font-family:'Press Start 2P',monospace;font-size:8px;
+  cursor:pointer;letter-spacing:1px;
+  box-shadow:2px 2px 0 #ffcdd2;
+  transition:transform .1s;
 }
+.add-todo button:hover{transform:translate(-1px,-1px);box-shadow:3px 3px 0 #ffcdd2}
+.add-todo button:active{transform:translate(1px,1px);box-shadow:1px 1px 0 #ffcdd2}
 
-.blink {
-  animation: blink 1s steps(2) infinite;
-  display: inline-block;
-  color: #ef9a9a;
+/* notes */
+.notes-area{
+  width:100%;min-height:160px;padding:12px;
+  font-family:'Press Start 2P',monospace;font-size:8px;
+  border:2px solid #ffcdd2;outline:none;resize:vertical;
+  color:#5d4037;letter-spacing:1px;line-height:2;
+  background:#fffafb;
 }
+.notes-area:focus{border-color:#ef9a9a}
 
-@keyframes blink { 50% { opacity: 0; } }
+/* game link */
+.game-link{
+  display:block;text-align:center;
+  background:linear-gradient(135deg,#ffcdd2,#ef9a9a);
+  color:#fff;padding:14px;
+  font-size:10px;text-decoration:none;letter-spacing:3px;
+  border:2px solid #e57373;
+  box-shadow:4px 4px 0 rgba(0,0,0,.15);
+  transition:transform .1s,box-shadow .1s;
+}
+.game-link:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 rgba(0,0,0,.2)}
+.game-link:active{transform:translate(2px,2px);box-shadow:2px 2px 0 rgba(0,0,0,.15)}
+
+.saved-hint{font-size:7px;color:#ef9a9a;text-align:center;margin-top:16px;opacity:0;transition:opacity .3s}
+.saved-hint.show{opacity:1}
 </style>
 </head>
 <body>
 <div class="page">
 
-  <div class="pixel-art" id="fruit-art"></div>
-  <h1 class="fruit-title">苹 果</h1>
-  <p class="subtitle">- APPLE -</p>
-
-  <div class="card">
-    <p class="welcome">
-      欢迎来到苹果的世界！<br>
-      这里是红色的像素乐园。<br>
-      苹果，清脆而甜美，<br>
-      带着阳光的味道。
-    </p>
+  <div class="header">
+    <a href="index.html" class="back-btn">← 返回</a>
+    <div class="title-area">
+      <div class="fruit-name">苹 果</div>
+      <div class="fruit-sub">- APPLE LOG -</div>
+    </div>
   </div>
 
-  <a href="index.html" class="back-btn">← 返回主页</a>
-  <p style="margin-top:20px;font-size:9px;color:#ef9a9a;letter-spacing:2px;">
-    <span class="blink">■</span> APPLE
-  </p>
+  <div class="art-block"><div class="pixel-art" id="fruitArt"></div></div>
+
+  <div class="card">
+    <div class="card-title">📋 今日计划</div>
+    <div id="todoList"></div>
+    <div class="add-todo">
+      <input type="text" id="todoInput" placeholder="+ 添加新任务" maxlength="40">
+      <button id="todoAddBtn">添加</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📝 随笔记录</div>
+    <textarea class="notes-area" id="notesArea" placeholder="写点什么..."></textarea>
+  </div>
+
+  <a href="game.html?level=1&ref=apple" class="game-link">▶ 进入苹果关卡</a>
+  <div class="saved-hint" id="savedHint">已自动保存</div>
 
 </div>
 
 <script>
-(function() {
-  const data = [
-    '            ',
-    '     RR     ',
-    '    RRRR    ',
-    '   RRRRRR   ',
-    '   RRRRRR   ',
-    '   RRRRRR   ',
-    '   RRRRRR   ',
-    '   RRRRRR   ',
-    '    RRRR    ',
-    '     BB     ',
-    '     BB     ',
-    '    GGGG    ',
+(function(){
+  const FRUIT='apple',PX=6;
+  const data=[
+    '                ',
+    '                ',
+    '      GGGG      ',
+    '       BB       ',
+    '      RRRR      ',
+    '     RRRRRR     ',
+    '    RRRRRRRR    ',
+    '    RRRRRRRR    ',
+    '    RRRRRRRR    ',
+    '    RRRRRRRR    ',
+    '    RRRRRRRR    ',
+    '    RRRRRRRR    ',
+    '     RRRRRR     ',
+    '      RRRR      ',
+    '                ',
+    '                ',
   ];
-  const colors = { R: '#ff3b30', B: '#8B6914', G: '#34c759' };
-  const size = 6;
-  const container = document.getElementById('fruit-art');
-  container.style.gridTemplateColumns = 'repeat(' + data[0].length + ', ' + size + 'px)';
-  container.style.gridTemplateRows = 'repeat(' + data.length + ', ' + size + 'px)';
-  for (let r = 0; r < data.length; r++) {
-    for (let c = 0; c < data[r].length; c++) {
-      const px = document.createElement('div');
-      px.style.width = size + 'px';
-      px.style.height = size + 'px';
-      px.style.backgroundColor = colors[data[r][c]] || 'transparent';
-      container.appendChild(px);
-    }
+  const colors={R:'#ff3b30',B:'#8B6914',G:'#34c759'};
+
+  // Render pixel art
+  const art=document.getElementById('fruitArt');
+  art.style.gridTemplateColumns='repeat('+data[0].length+','+PX+'px)';
+  art.style.gridTemplateRows='repeat('+data.length+','+PX+'px)';
+  for(let r=0;r<data.length;r++)for(let c=0;c<data[r].length;c++){
+    const px=document.createElement('div');
+    px.style.width=PX+'px';px.style.height=PX+'px';
+    px.style.backgroundColor=colors[data[r][c]]||'transparent';
+    art.appendChild(px);
   }
+
+  // ── Journal state ──
+  const STORAGE_KEY='fruit_journal_'+FRUIT;
+  let journal={todos:[],notes:''};
+  try{
+    const saved=JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if(saved&&typeof saved==='object')journal=saved;
+    if(!Array.isArray(journal.todos))journal.todos=[];
+    if(typeof journal.notes!=='string')journal.notes='';
+  }catch(e){}
+
+  const todoList=document.getElementById('todoList');
+  const todoInput=document.getElementById('todoInput');
+  const notesArea=document.getElementById('notesArea');
+  const savedHint=document.getElementById('savedHint');
+
+  function saveJournal(){
+    try{localStorage.setItem(STORAGE_KEY,JSON.stringify(journal))}catch(e){}
+  }
+
+  function flashSaved(){
+    savedHint.classList.add('show');
+    clearTimeout(savedHint._t);
+    savedHint._t=setTimeout(()=>savedHint.classList.remove('show'),1500);
+  }
+
+  function renderTodos(){
+    todoList.innerHTML='';
+    journal.todos.forEach((t,i)=>{
+      const row=document.createElement('div');
+      row.className='todo-item';
+      const cb=document.createElement('input');
+      cb.type='checkbox';cb.checked=t.done;
+      cb.addEventListener('change',()=>{
+        journal.todos[i].done=cb.checked;
+        saveJournal();renderTodos();flashSaved();
+      });
+      const span=document.createElement('span');
+      span.className='todo-text'+(t.done?' done':'');
+      span.textContent=t.text;
+      const del=document.createElement('button');
+      del.className='todo-del';del.textContent='×';
+      del.addEventListener('click',()=>{
+        journal.todos.splice(i,1);
+        saveJournal();renderTodos();flashSaved();
+      });
+      row.appendChild(cb);row.appendChild(span);row.appendChild(del);
+      todoList.appendChild(row);
+    });
+  }
+
+  function addTodo(){
+    const text=todoInput.value.trim();
+    if(!text)return;
+    journal.todos.push({text:text,done:false});
+    todoInput.value='';
+    saveJournal();renderTodos();flashSaved();
+  }
+
+  todoInput.addEventListener('keydown',e=>{if(e.key==='Enter')addTodo()});
+  document.getElementById('todoAddBtn').addEventListener('click',addTodo);
+
+  notesArea.value=journal.notes;
+  let notesTimer;
+  notesArea.addEventListener('input',()=>{
+    journal.notes=notesArea.value;
+    clearTimeout(notesTimer);
+    notesTimer=setTimeout(()=>{saveJournal();flashSaved()},600);
+  });
+
+  renderTodos();
 })();
 </script>
 </body>

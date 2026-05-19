@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>水排序谜题 - TRAVEL</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+
+body{
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  font-family:'Press Start 2P',monospace;
+  image-rendering:pixelated;
+  overflow:hidden;
+  user-select:none;
+  -webkit-user-select:none;
+  transition:background .6s;
+}
+
+.bg-pattern{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(0,0,0,.04) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,0,0,.04) 1px,transparent 1px);
+  background-size:32px 32px;
+}
+.bg-stars{position:fixed;inset:0;z-index:0;pointer-events:none}
+.bg-star{
+  position:absolute;width:2px;height:2px;
+  background:rgba(0,0,0,.15);
+  animation:starTwinkle 3s ease-in-out infinite;
+}
+@keyframes starTwinkle{0%,100%{opacity:.2}50%{opacity:.8}}
+
+.game-border-outer{
+  position:fixed;z-index:1;pointer-events:none;
+  border:4px solid rgba(0,0,0,.1);
+  inset:12px;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.05);
+}
+
+/* ── 顶部栏 ── */
+.top-bar{
+  position:fixed;top:24px;left:24px;right:24px;
+  display:flex;align-items:center;justify-content:space-between;
+  z-index:10;
+}
+.pixel-btn{
+  display:inline-block;
+  background:rgba(0,0,0,.5);
+  border:2px solid rgba(0,0,0,.15);
+  color:rgba(0,0,0,.6);
+  padding:10px 18px;
+  font-family:'Press Start 2P',monospace;
+  font-size:8px;text-decoration:none;
+  letter-spacing:2px;cursor:pointer;
+  box-shadow:4px 4px 0 rgba(0,0,0,.4);
+  transition:transform .1s,box-shadow .1s,background .15s;
+  image-rendering:pixelated;
+}
+.pixel-btn:hover{
+  background:rgba(255,255,255,.5);
+  border-color:rgba(0,0,0,.3);
+  transform:translate(-1px,-1px);
+  box-shadow:6px 6px 0 rgba(0,0,0,.45);
+}
+.pixel-btn:active{
+  transform:translate(2px,2px);
+  box-shadow:2px 2px 0 rgba(0,0,0,.4);
+}
+
+.level-info{text-align:center}
+.level-name{
+  font-size:11px;color:#ffd54f;
+  letter-spacing:4px;
+  text-shadow:2px 2px 0 rgba(0,0,0,.5);
+  margin-bottom:6px;
+}
+.difficulty-bar{display:flex;gap:4px;justify-content:center}
+.diff-block{
+  width:16px;height:6px;
+  background:rgba(0,0,0,.08);
+  border:1px solid rgba(0,0,0,.08);
+}
+.diff-block.filled{
+  background:#ffd54f;border-color:#ffd54f;
+  box-shadow:0 0 6px rgba(255,213,79,.3);
+}
+.level-num{
+  font-size:7px;color:rgba(0,0,0,.35);
+  letter-spacing:3px;margin-top:4px;
+}
+
+/* ── 游戏区 ── */
+.game-area{
+  position:relative;z-index:2;
+  display:flex;flex-wrap:wrap;
+  justify-content:center;
+  align-items:flex-end;
+  gap:22px;padding:20px;
+  margin-top:30px;
+}
+
+/* ── 像素瓶 ── */
+.bottle{
+  position:relative;width:68px;
+  cursor:pointer;
+  transition:transform .18s;
+}
+.bottle:hover{transform:translateY(-8px)}
+.bottle.selected{transform:translateY(-22px)}
+.bottle.selected:hover{transform:translateY(-22px)}
+
+.bottle-neck{
+  width:30px;height:16px;margin:0 auto 0;
+  background:rgba(0,0,0,.03);
+  border:2px solid rgba(0,0,0,.12);
+  border-bottom:none;
+}
+
+.bottle-body{
+  position:relative;
+  width:68px;height:160px;
+  background:rgba(0,0,0,.02);
+  border:2px solid rgba(0,0,0,.12);
+  border-top:none;overflow:hidden;
+}
+
+/* 玻璃内壁反光 */
+.bottle-body::before{
+  content:'';position:absolute;
+  left:8px;top:8px;bottom:8px;
+  width:6px;
+  background:linear-gradient(180deg,rgba(255,255,255,.2) 0%,transparent 60%);
+  pointer-events:none;z-index:3;
+}
+
+/* 刻度线 */
+.bottle-line{
+  position:absolute;left:0;right:0;height:1px;
+  background:rgba(0,0,0,.05);
+  z-index:1;pointer-events:none;
+}
+
+/* 液面 */
+.liquid-layer{
+  position:absolute;left:0;right:0;height:40px;
+  transition:bottom .28s ease;
+  z-index:2;
+  border-top:1px solid rgba(255,255,255,.5);
+}
+.liquid-layer::after{
+  content:'';position:absolute;
+  top:3px;left:8px;right:8px;height:2px;
+  background:rgba(255,255,255,.4);
+  border-radius:1px;
+}
+
+/* 选中瓶 */
+.bottle.selected .bottle-body{
+  border-color:rgba(255,213,79,.5);
+  box-shadow:0 0 20px rgba(255,213,79,.12),0 0 40px rgba(255,213,79,.04);
+}
+
+/* 锁住的瓶子 */
+.bottle.locked{
+  cursor:not-allowed;
+  filter:grayscale(.5) brightness(.85);
+}
+.bottle.locked:hover{transform:none}
+.bottle.locked .bottle-body{
+  border-style:dashed;
+}
+.bottle.locked .bottle-neck{
+  border-style:dashed;
+}
+
+.bottle-shadow{
+  width:36px;height:8px;margin:6px auto 0;
+  background:rgba(0,0,0,.1);
+  transition:width .3s,opacity .3s;
+}
+
+/* ── 液体粒子 (倒水时) ── */
+.liquid-drop{
+  position:fixed;pointer-events:none;z-index:110;
+  image-rendering:pixelated;
+  transition:left .35s cubic-bezier(.4,0,.2,1),
+             top .35s cubic-bezier(.4,0,.2,1),
+             opacity .35s ease;
+}
+
+/* ── 目标瓶涟漪 ── */
+.ripple{
+  position:absolute;left:4px;right:4px;
+  height:2px;z-index:4;pointer-events:none;
+  animation:rippleEffect .5s ease-out forwards;
+}
+@keyframes rippleEffect{
+  0%{transform:scaleY(10);opacity:.6}
+  100%{transform:scaleY(1);opacity:0}
+}
+
+/* ── 步数 ── */
+.move-counter{
+  position:fixed;bottom:30px;left:50%;transform:translateX(-50%);
+  font-size:8px;color:rgba(0,0,0,.4);letter-spacing:3px;z-index:5;
+}
+
+.hint-text{
+  position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+  font-size:8px;color:rgba(0,0,0,.25);letter-spacing:3px;
+  pointer-events:none;opacity:0;transition:opacity .3s;
+}
+.hint-text.visible{opacity:1}
+
+/* ── 胜利 ── */
+.win-overlay{
+  position:fixed;inset:0;z-index:200;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  pointer-events:none;opacity:0;transition:opacity .6s;
+}
+.win-overlay.show{opacity:1;pointer-events:auto}
+.win-bg{position:absolute;inset:0;background:rgba(5,3,2,.85)}
+.win-content{position:relative;text-align:center;z-index:1}
+
+.win-icon{
+  width:64px;height:64px;margin:0 auto 16px;
+  background:#ffd54f;
+  clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
+  animation:winIcon .6s ease-out;
+  box-shadow:0 0 40px rgba(255,213,79,.4);
+}
+@keyframes winIcon{0%{transform:scale(0)rotate(180deg)}100%{transform:scale(1)rotate(0deg)}}
+
+.win-title{
+  font-size:22px;color:#ffd54f;letter-spacing:5px;
+  text-shadow:3px 3px 0 rgba(0,0,0,.5);
+  margin-bottom:10px;
+  animation:winBounce .6s ease-out;
+}
+@keyframes winBounce{0%{transform:scale(0)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+
+.win-sub{font-size:10px;color:rgba(0,0,0,.5);letter-spacing:2px;margin-bottom:36px}
+.win-btns{display:flex;gap:16px;justify-content:center}
+.pixel-btn.next-btn{border-color:rgba(255,213,79,.5);color:#ffd54f}
+
+/* ── 胜利粒子 ── */
+.win-particle{
+  position:fixed;pointer-events:none;z-index:210;
+  image-rendering:pixelated;
+  animation:winFly 1.6s ease-out forwards;
+}
+@keyframes winFly{
+  0%{transform:translate(0,0)scale(1);opacity:1}
+  100%{transform:translate(var(--wx),var(--wy))scale(0);opacity:0}
+}
+
+@keyframes unlockFlash{
+  0%{opacity:0;transform:translate(-50%,-50%)scale(.5)}
+  15%{opacity:1;transform:translate(-50%,-50%)scale(1.15)}
+  25%{transform:translate(-50%,-50%)scale(1)}
+  70%{opacity:1}
+  100%{opacity:0;transform:translate(-50%,-60%)scale(1)}
+}
+</style>
+</head>
+<body>
+
+<div class="bg-pattern"></div>
+<div class="bg-stars" id="bgStars"></div>
+<div class="game-border-outer"></div>
+
+<div class="top-bar">
+  <a href="world.html" class="pixel-btn">← 返回</a>
+  <div class="level-info">
+    <div class="level-name" id="levelName"></div>
+    <div class="difficulty-bar" id="diffBar"></div>
+    <div class="level-num" id="levelNum"></div>
+  </div>
+  <button class="pixel-btn" id="resetBtn">重 置</button>
+</div>
+
+<div class="game-area" id="gameArea"></div>
+<div class="move-counter" id="moveCounter">步 数 : 0</div>
+<div class="hint-text" id="hintText">★ 点击瓶子选择 · 再点击目标倒入 ★</div>
+
+<div class="win-overlay" id="winOverlay">
+  <div class="win-bg"></div>
+  <div class="win-content">
+    <div class="win-icon"></div>
+    <div class="win-title">通 关 !</div>
+    <div class="win-sub" id="winSub"></div>
+    <div class="win-btns">
+      <button class="pixel-btn" id="winRetry">再试一次</button>
+      <a class="pixel-btn" id="winMapLink">返回地图</a>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+
+// ═══════════════════════════════════
+// 关卡数据 — x² 难度曲线: L1(3色) → L7(9色+5锁瓶)
+// ═══════════════════════════════════
+const levelData={
+  1:{name:'苹 果',en:'APPLE',difficulty:1,bgGradient:['#ffcdd2','#ef9a9a'],
+    colors:[{name:'绯红',hex:'#e53935'},{name:'翠绿',hex:'#4caf50'},{name:'深褐',hex:'#5d4037'}],
+    emptyBottles:3, lockedBottles:0, unlockThreshold:0},
+  2:{name:'香 蕉',en:'BANANA',difficulty:2,bgGradient:['#fff9c4','#fff176'],
+    colors:[{name:'金黄',hex:'#f9a825'},{name:'奶白',hex:'#fff8e1'},{name:'焦棕',hex:'#6d4c41'}],
+    emptyBottles:2, lockedBottles:0, unlockThreshold:0},
+  3:{name:'寿 司',en:'SUSHI',difficulty:3,bgGradient:['#ffccbc','#ffab91'],
+    colors:[{name:'鲑粉',hex:'#ff5252'},{name:'雪白',hex:'#eeeeee'},{name:'藻绿',hex:'#2e7d32'},{name:'酱褐',hex:'#4e342e'},{name:'芥黄',hex:'#f9a825'}],
+    emptyBottles:2, lockedBottles:1, unlockThreshold:1},
+  4:{name:'草 莓',en:'STRAWBERRY',difficulty:4,bgGradient:['#f8bbd0','#f48fb1'],
+    colors:[{name:'莓红',hex:'#d81b60'},{name:'叶绿',hex:'#66bb6a'},{name:'花黄',hex:'#ffeb3b'},{name:'奶粉',hex:'#ff8a80'},{name:'海蓝',hex:'#0288d1'},{name:'奶油',hex:'#fff9c4'}],
+    emptyBottles:2, lockedBottles:2, unlockThreshold:2},
+  5:{name:'西 瓜',en:'WATERMELON',difficulty:5,bgGradient:['#c8e6c9','#a5d6a7'],
+    colors:[{name:'深绿',hex:'#1b5e20'},{name:'浅绿',hex:'#8bc34a'},{name:'瓤红',hex:'#f44336'},{name:'籽黑',hex:'#212121'},{name:'皮白',hex:'#e8f5e9'},{name:'珊瑚',hex:'#ff6f00'},{name:'天蓝',hex:'#0277bd'}],
+    emptyBottles:2, lockedBottles:3, unlockThreshold:2},
+  6:{name:'牛 油 果',en:'AVOCADO',difficulty:6,bgGradient:['#dcedc8','#c5e1a5'],
+    colors:[{name:'墨绿',hex:'#1b5e20'},{name:'黄绿',hex:'#cddc39'},{name:'琥珀',hex:'#ffc107'},{name:'深褐',hex:'#4e342e'},{name:'浅绿',hex:'#dcedc8'},{name:'奶油',hex:'#fff9c4'},{name:'陶土',hex:'#d84315'},{name:'岩灰',hex:'#607d8b'}],
+    emptyBottles:2, lockedBottles:4, unlockThreshold:3},
+  7:{name:'葡 萄',en:'GRAPE',difficulty:7,bgGradient:['#f3e5f5','#e1bee7'],
+    colors:[{name:'深紫',hex:'#7b1fa2'},{name:'浅紫',hex:'#ce93d8'},{name:'酒红',hex:'#c62828'},{name:'琥珀',hex:'#ff8f00'},{name:'青蓝',hex:'#00897b'},{name:'玫粉',hex:'#e91e63'},{name:'靛蓝',hex:'#1565c0'},{name:'珊瑚',hex:'#ff5722'},{name:'橄榄',hex:'#827717'}],
+    emptyBottles:2, lockedBottles:5, unlockThreshold:3},
+};
+
+// ═══════════════════════════════════
+// 初始化
+// ═══════════════════════════════════
+const params=new URLSearchParams(window.location.search);
+let currentLevel=parseInt(params.get('level'))||1;
+if(currentLevel<1)currentLevel=1;if(currentLevel>7)currentLevel=7;
+const ref=params.get('ref')||'world';
+document.querySelector('.top-bar a').href=ref==='index'?'index.html':'world.html';
+var wml=document.getElementById('winMapLink');if(wml)wml.href=ref==='index'?'index.html':'world.html';
+
+const level=levelData[currentLevel];
+const colors=level.colors;
+const numColors=colors.length;
+const BOTTLE_CAP=4;
+const EMPTY_BOTTLES=level.emptyBottles||2;
+const LOCKED_BOTTLES=level.lockedBottles||0;
+const UNLOCK_THRESHOLD=level.unlockThreshold||0;
+const totalBottles=numColors+EMPTY_BOTTLES+LOCKED_BOTTLES;
+
+let bottles=[],selectedBottle=-1,moveCount=0,gameWon=false,isPouring=false;
+let lockedUnlocked=false;
+
+const gameArea=document.getElementById('gameArea');
+const moveCounter=document.getElementById('moveCounter');
+const winOverlay=document.getElementById('winOverlay');
+const winSub=document.getElementById('winSub');
+const hintText=document.getElementById('hintText');
+const levelName=document.getElementById('levelName');
+const levelNum=document.getElementById('levelNum');
+const diffBar=document.getElementById('diffBar');
+
+// ── 背景主题色 ──
+document.body.style.background='linear-gradient(180deg,'+level.bgGradient[0]+' 0%,'+level.bgGradient[1]+' 100%)';
+
+// ── 背景星点 ──
+(function(){
+  const container=document.getElementById('bgStars');
+  for(let i=0;i<50;i++){
+    const s=document.createElement('div');
+    s.className='bg-star';
+    s.style.left=Math.random()*100+'%';
+    s.style.top=Math.random()*100+'%';
+    s.style.animationDelay=Math.random()*3+'s';
+    const starColors=['rgba(0,0,0,.08)','rgba(255,213,79,.15)',colors[Math.floor(Math.random()*numColors)].hex+'33'];
+    s.style.background=starColors[Math.floor(Math.random()*3)];
+    container.appendChild(s);
+  }
+})();
+
+// ═══════════════════════════════════
+// Web Audio 倒水音效
+// ═══════════════════════════════════
+let audioCtx=null;
+
+function getAudioCtx(){
+  if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+  return audioCtx;
+}
+
+function playPourSound(duration){
+  try{
+    const ctx=getAudioCtx();
+    const sampleRate=ctx.sampleRate;
+    const length=Math.floor(sampleRate*duration);
+    const buffer=ctx.createBuffer(1,length,sampleRate);
+    const data=buffer.getChannelData(0);
+
+    // 生成水流噪声
+    for(let i=0;i<length;i++){
+      const t=i/sampleRate;
+      // 粉红噪声模拟水流
+      const noise=(Math.random()*2-1)*0.15;
+      // 低频包络
+      const env=Math.sin(t*8)*0.3+Math.sin(t*13)*0.2+Math.sin(t*21)*0.15;
+      // 逐渐衰减
+      const fade=1-(t/duration)*0.3;
+      data[i]=(noise+env)*fade*0.4;
+    }
+
+    const source=ctx.createBufferSource();
+    source.buffer=buffer;
+
+    // 带通滤波器 → 模拟水声
+    const filter=ctx.createBiquadFilter();
+    filter.type='bandpass';
+    filter.frequency.value=800;
+    filter.Q.value=0.8;
+
+    // 增益控制
+    const gain=ctx.createGain();
+    gain.gain.setValueAtTime(0.25,ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01,ctx.currentTime+duration);
+
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    source.start();
+    source.stop(ctx.currentTime+duration);
+  }catch(e){/* 静默处理 */}
+}
+
+// ═══════════════════════════════════
+// 游戏逻辑
+// ═══════════════════════════════════
+function shuffle(arr){
+  for(let i=arr.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]]=[arr[j],arr[i]];
+  }
+}
+
+function initLevel(){
+  const lv=levelData[currentLevel];
+  levelName.textContent=lv.name+' 关';
+  levelNum.textContent='LEVEL '+currentLevel+'/7';
+  document.body.style.background='linear-gradient(180deg,'+lv.bgGradient[0]+' 0%,'+lv.bgGradient[1]+' 100%)';
+
+  diffBar.innerHTML='';
+  for(let i=0;i<7;i++){
+    const b=document.createElement('div');
+    b.className='diff-block'+(i<lv.difficulty?' filled':'');
+    diffBar.appendChild(b);
+  }
+
+  let pool=[];
+  for(let c=0;c<numColors;c++)for(let i=0;i<BOTTLE_CAP;i++)pool.push(c);
+  shuffle(pool);
+
+  // Create bottles: color bottles + empty bottles + locked bottles
+  bottles=[];
+  const colorBottles=numColors;
+  const freeEmpties=EMPTY_BOTTLES;
+  for(let b=0;b<colorBottles+freeEmpties;b++)bottles.push({layers:[],locked:false});
+  for(let b=0;b<LOCKED_BOTTLES;b++)bottles.push({layers:[],locked:true});
+
+  // Fill color bottles
+  for(let i=0;i<pool.length;i++)bottles[Math.floor(i/BOTTLE_CAP)].layers.push(pool[i]);
+
+  selectedBottle=-1;moveCount=0;gameWon=false;isPouring=false;lockedUnlocked=false;
+  winOverlay.classList.remove('show');
+  updateMoveCounter();
+  render();
+}
+
+function updateMoveCounter(){moveCounter.textContent='步 数 : '+moveCount}
+
+function countCompleteBottles(){
+  let count=0;
+  for(const b of bottles){
+    if(b.locked)continue;
+    if(b.layers.length!==BOTTLE_CAP)continue;
+    const first=b.layers[0];
+    if(b.layers.every(c=>c===first))count++;
+  }
+  return count;
+}
+
+function tryUnlock(){
+  if(lockedUnlocked||LOCKED_BOTTLES===0)return;
+  const completed=countCompleteBottles();
+  if(completed>=UNLOCK_THRESHOLD){
+    const hadLocked=bottles.some(b=>b.locked);
+    lockedUnlocked=true;
+    for(const b of bottles){if(b.locked)b.locked=false}
+    if(hadLocked){
+      const flash=document.createElement('div');
+      flash.style.cssText=`
+        position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:150;
+        font-family:'Press Start 2P',monospace;font-size:11px;color:#ffd54f;
+        text-shadow:2px 2px 0 rgba(0,0,0,.5);pointer-events:none;
+        animation:unlockFlash 1.8s ease-out forwards;
+      `;
+      flash.textContent='🔓 '+LOCKED_BOTTLES+'个空瓶已解锁!';
+      document.body.appendChild(flash);
+      setTimeout(()=>flash.remove(),2000);
+    }
+  }
+}
+
+function checkWin(){
+  for(const b of bottles){
+    if(b.locked)continue;
+    if(b.layers.length===0)continue;
+    if(b.layers.length!==BOTTLE_CAP)return false;
+    const first=b.layers[0];
+    for(const c of b.layers)if(c!==first)return false;
+  }
+  return true;
+}
+
+function onWin(){
+  gameWon=true;
+  winSub.textContent=moveCount+' 步完成!';
+  winOverlay.classList.add('show');
+  spawnWinParticles();
+  try{
+    const saved=JSON.parse(localStorage.getItem('waterSortProgress')||'{}');
+    saved[currentLevel]=true;
+    localStorage.setItem('waterSortProgress',JSON.stringify(saved));
+  }catch(e){}
+  const existing=document.querySelector('.next-btn');
+  if(existing)existing.remove();
+  if(currentLevel<7){
+    const nb=document.createElement('a');
+    nb.href='game.html?level='+(currentLevel+1)+'&ref='+ref;
+    nb.className='pixel-btn next-btn';
+    nb.textContent='下一关 ▶';
+    document.querySelector('.win-btns').appendChild(nb);
+  }
+}
+
+// ═══════════════════════════════════
+// 倒水逻辑
+// ═══════════════════════════════════
+function canPour(fromIdx,toIdx){
+  if(fromIdx===toIdx)return false;
+  const from=bottles[fromIdx],to=bottles[toIdx];
+  if(to.locked)return false;
+  if(from.layers.length===0)return false;
+  if(to.layers.length>=BOTTLE_CAP)return false;
+  if(to.layers.length===0)return true;
+  return to.layers[to.layers.length-1]===from.layers[from.layers.length-1];
+}
+
+function getPourCount(fromIdx,toIdx){
+  const from=bottles[fromIdx],to=bottles[toIdx];
+  const topColor=from.layers[from.layers.length-1];
+  let count=0;
+  for(let i=from.layers.length-1;i>=0;i--){if(from.layers[i]===topColor)count++;else break}
+  return Math.min(count,BOTTLE_CAP-to.layers.length);
+}
+
+function pour(fromIdx,toIdx){
+  if(!canPour(fromIdx,toIdx))return 0;
+  const count=getPourCount(fromIdx,toIdx);
+  const from=bottles[fromIdx],to=bottles[toIdx];
+  const color=from.layers[from.layers.length-1];
+  for(let i=0;i<count;i++){from.layers.pop();to.layers.push(color)}
+  moveCount++;updateMoveCounter();
+  return count;
+}
+
+// ═══════════════════════════════════
+// 渲染
+// ═══════════════════════════════════
+function render(){
+  gameArea.innerHTML='';
+  bottles.forEach((bottle,idx)=>{
+    const bottleEl=document.createElement('div');
+    bottleEl.className='bottle'+(idx===selectedBottle?' selected':'')+(bottle.locked?' locked':'');
+
+    const neck=document.createElement('div');
+    neck.className='bottle-neck';
+    bottleEl.appendChild(neck);
+
+    const body=document.createElement('div');
+    body.className='bottle-body';
+    if(bottle.locked){
+      body.style.background='rgba(0,0,0,.06)';
+      body.style.borderColor='rgba(0,0,0,.05)';
+    }
+    for(let ly=1;ly<4;ly++){
+      const line=document.createElement('div');
+      line.className='bottle-line';
+      line.style.top=(ly*40)+'px';
+      body.appendChild(line);
+    }
+
+    bottle.layers.forEach((colorIdx,layerPos)=>{
+      const liquid=document.createElement('div');
+      liquid.className='liquid-layer';
+      const hex=colors[colorIdx].hex;
+      liquid.style.backgroundColor=hex;
+      liquid.style.bottom=(layerPos*40)+'px';
+      liquid.style.boxShadow='inset 0 3px 0 rgba(255,255,255,.3), 0 0 8px '+hex+'22';
+      if(bottle.locked){liquid.style.opacity='0.35';liquid.style.filter='grayscale(.6)'}
+      body.appendChild(liquid);
+    });
+
+    // Lock icon overlay
+    if(bottle.locked){
+      const lockIcon=document.createElement('div');
+      lockIcon.style.cssText=`
+        position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+        font-size:28px;color:rgba(0,0,0,.25);pointer-events:none;z-index:5;
+        font-family:'Press Start 2P',monospace;
+      `;
+      lockIcon.textContent='🔒';
+      body.appendChild(lockIcon);
+    }
+
+    bottleEl.appendChild(body);
+
+    const shadow=document.createElement('div');
+    shadow.className='bottle-shadow';
+    if(bottle.layers.length===0){shadow.style.width='24px';shadow.style.opacity='.2'}
+    if(bottle.locked){shadow.style.opacity='.05'}
+    bottleEl.appendChild(shadow);
+
+    bottleEl.addEventListener('click',()=>{
+      if(gameWon||isPouring)return;
+      onBottleClick(idx);
+    });
+    gameArea.appendChild(bottleEl);
+  });
+
+  if(moveCount===0&&selectedBottle===-1){
+    hintText.classList.add('visible');
+    setTimeout(()=>hintText.classList.remove('visible'),3000);
+  }
+}
+
+// ═══════════════════════════════════
+// 交互
+// ═══════════════════════════════════
+async function onBottleClick(idx){
+  hintText.classList.remove('visible');
+  if(selectedBottle===-1){
+    if(bottles[idx].layers.length===0||bottles[idx].locked)return;
+    selectedBottle=idx;render();
+  }else if(selectedBottle===idx){
+    selectedBottle=-1;render();
+  }else{
+    if(!canPour(selectedBottle,idx)){
+      selectedBottle=(bottles[idx].layers.length>0&&!bottles[idx].locked)?idx:-1;
+      render();return;
+    }
+    const fromIdx=selectedBottle;
+    const pourCount=getPourCount(fromIdx,idx);
+    const color=bottles[fromIdx].layers[bottles[fromIdx].layers.length-1];
+
+    isPouring=true;
+    await animateLiquidPour(fromIdx,idx,pourCount,color);
+    selectedBottle=-1;
+    pour(fromIdx,idx);
+    tryUnlock();
+    isPouring=false;
+    render();
+
+    if(checkWin())setTimeout(onWin,400);
+  }
+}
+
+// ═══════════════════════════════════
+// 液体流动动画
+// ═══════════════════════════════════
+function animateLiquidPour(fromIdx,toIdx,count,colorIdx){
+  return new Promise(resolve=>{
+    const fromEl=gameArea.querySelectorAll('.bottle')[fromIdx];
+    const toEl=gameArea.querySelectorAll('.bottle')[toIdx];
+    const fromRect=fromEl.querySelector('.bottle-body').getBoundingClientRect();
+    const toRect=toEl.querySelector('.bottle-body').getBoundingClientRect();
+    const hex=colors[colorIdx].hex;
+    const duration=350+count*60;
+    const dropCount=12+count*6;
+
+    // ── 播放音效 ──
+    playPourSound(duration/1000);
+
+    // ── 液滴流 ──
+    const sx=fromRect.left+fromRect.width/2;
+    const sy=fromRect.top+8;
+    const ex=toRect.left+toRect.width/2;
+    const ey=toRect.top+4;
+
+    const drops=[];
+    for(let i=0;i<dropCount;i++){
+      const drop=document.createElement('div');
+      drop.className='liquid-drop';
+      const size=3+Math.random()*5;
+      drop.style.cssText=`
+        width:${size}px;height:${size}px;
+        background:${hex};
+        left:${sx}px;top:${sy}px;
+        opacity:0.9;
+        box-shadow:0 0 6px ${hex};
+      `;
+      document.body.appendChild(drop);
+      drops.push(drop);
+
+      // 错开飞行时间 → 形成液流
+      const delay=i*(duration/dropCount);
+      setTimeout(()=>{
+        // 弧线运动
+        const arcX=(Math.random()-0.5)*40;
+        const arcY=-20-Math.random()*40;
+        drop.style.left=(ex+arcX)+'px';
+        drop.style.top=(ey+arcY)+'px';
+        drop.style.opacity='0.3';
+      },delay);
+
+      setTimeout(()=>drop.remove(),delay+duration);
+    }
+
+    // ── 目标瓶涟漪 ──
+    setTimeout(()=>{
+      const ripple=document.createElement('div');
+      ripple.className='ripple';
+      ripple.style.top=(count*40-4)+'px';
+      ripple.style.background=hex;
+      toEl.querySelector('.bottle-body').appendChild(ripple);
+      setTimeout(()=>ripple.remove(),500);
+    },duration*0.7);
+
+    // ── 源瓶液体缩减视觉 ──
+    const srcLayers=fromEl.querySelectorAll('.liquid-layer');
+    const removeCount=Math.min(count,srcLayers.length);
+    for(let i=0;i<removeCount;i++){
+      const idx2=srcLayers.length-1-i;
+      setTimeout(()=>{
+        srcLayers[idx2].style.opacity='0';
+        srcLayers[idx2].style.transform='scaleY(0.3)';
+        srcLayers[idx2].style.transition='opacity .2s, transform .2s';
+      },i*80);
+    }
+
+    setTimeout(resolve,duration+50);
+  });
+}
+
+// ═══════════════════════════════════
+// 胜利粒子
+// ═══════════════════════════════════
+function spawnWinParticles(){
+  const cx=window.innerWidth/2,cy=window.innerHeight/2;
+  for(let i=0;i<70;i++){
+    const p=document.createElement('div');
+    p.className='win-particle';
+    const size=4+Math.random()*10;
+    const c=colors[Math.floor(Math.random()*numColors)];
+    const angle=Math.random()*Math.PI*2,dist=120+Math.random()*350;
+    p.style.cssText=`
+      width:${size}px;height:${size}px;
+      background:${c.hex};
+      left:${cx}px;top:${cy}px;
+      --wx:${Math.cos(angle)*dist}px;
+      --wy:${Math.sin(angle)*dist}px;
+      box-shadow:0 0 12px ${c.hex},0 0 25px ${c.hex};
+      animation-delay:${Math.random()*.4}s;
+    `;
+    document.body.appendChild(p);
+    setTimeout(()=>p.remove(),2200);
+  }
+}
+
+// ═══════════════════════════════════
+// 按钮
+// ═══════════════════════════════════
+document.getElementById('resetBtn').addEventListener('click',initLevel);
+document.getElementById('winRetry').addEventListener('click',initLevel);
+
+document.addEventListener('keydown',(e)=>{
+  if(gameWon||isPouring)return;
+  if(e.key==='r'||e.key==='R'){initLevel();return}
+  if(e.key==='Escape'){selectedBottle=-1;render();return}
+  const num=parseInt(e.key);
+  if(num>=1&&num<=totalBottles)onBottleClick(num-1);
+});
+
+initLevel();
+
+})();
+</script>
+</body>
+</html>

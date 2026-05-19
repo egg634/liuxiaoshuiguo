@@ -3,157 +3,72 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>香蕉 - 六小水果</title>
+<title>香蕉 · 日志</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
-*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-
-body {
-  background: #fff8e1;
-  background-image:
-    linear-gradient(rgba(251,192,45,.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(251,192,45,.06) 1px, transparent 1px);
-  background-size: 16px 16px;
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: 'Press Start 2P', 'Courier New', monospace;
-  image-rendering: pixelated;
-}
-
-.page {
-  max-width: 500px;
-  width: 100%;
-  padding: 32px 20px;
-  text-align: center;
-}
-
-.pixel-art {
-  display: inline-grid;
-  gap: 0;
-  margin-bottom: 20px;
-}
-
-.fruit-title {
-  font-size: 26px;
-  color: #f9a825;
-  text-shadow: 3px 3px 0 rgba(249,168,37,.15);
-  letter-spacing: 4px;
-  margin-bottom: 8px;
-}
-
-.subtitle {
-  font-size: 10px;
-  color: #fbc02d;
-  letter-spacing: 2px;
-  margin-bottom: 36px;
-}
-
-.card {
-  background: #fff;
-  border: 4px solid #ffe082;
-  box-shadow:
-    6px 6px 0 #ffecb3,
-    inset -2px -2px 0 #fff8e1,
-    inset 2px 2px 0 #fff;
-  padding: 28px 20px;
-  margin-bottom: 28px;
-}
-
-.welcome {
-  font-size: 11px;
-  color: #f57f17;
-  line-height: 2;
-  letter-spacing: 1px;
-}
-
-.back-btn {
-  display: inline-block;
-  background: #fff;
-  border: 3px solid #ffe082;
-  color: #f9a825;
-  padding: 12px 24px;
-  font-family: 'Press Start 2P', monospace;
-  font-size: 10px;
-  text-decoration: none;
-  letter-spacing: 2px;
-  box-shadow: 4px 4px 0 #ffecb3;
-  transition: transform .1s, box-shadow .1s;
-}
-
-.back-btn:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: 6px 6px 0 #ffecb3;
-}
-
-.back-btn:active {
-  transform: translate(2px, 2px);
-  box-shadow: 2px 2px 0 #ffecb3;
-}
-
-.blink {
-  animation: blink 1s steps(2) infinite;
-  display: inline-block;
-  color: #ffe082;
-}
-
-@keyframes blink { 50% { opacity: 0; } }
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+body{min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:'Press Start 2P',monospace;image-rendering:pixelated;background:#fffde7;background-image:linear-gradient(rgba(255,179,0,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,179,0,.05) 1px,transparent 1px);background-size:16px 16px;padding:20px}
+.page{width:100%;max-width:520px}
+.header{display:flex;align-items:center;gap:16px;margin-bottom:28px}
+.back-btn{display:inline-block;background:#fff;border:2px solid #ffe082;color:#f57f17;padding:8px 14px;font-family:'Press Start 2P',monospace;font-size:8px;text-decoration:none;letter-spacing:1px;box-shadow:3px 3px 0 #fff9c4;transition:transform .1s,box-shadow .1s;flex-shrink:0}
+.back-btn:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 #fff9c4}
+.back-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #fff9c4}
+.title-area{text-align:left}
+.fruit-name{font-size:20px;color:#f57f17;letter-spacing:3px;text-shadow:2px 2px 0 rgba(245,127,23,.1)}
+.fruit-sub{font-size:8px;color:#ffb300;letter-spacing:2px;margin-top:4px}
+.art-block{display:flex;justify-content:center;margin-bottom:24px}
+.pixel-art{display:inline-grid;gap:0;border-radius:50%;overflow:hidden;box-shadow:5px 5px 0 rgba(0,0,0,.2),0 0 0 3px rgba(255,255,255,.3)}
+.card{background:#fff;border:3px solid #ffe082;box-shadow:5px 5px 0 #fff9c4,inset -1px -1px 0 #fffde7,inset 1px 1px 0 #fff;padding:20px;margin-bottom:20px}
+.card-title{font-size:10px;color:#f57f17;letter-spacing:2px;margin-bottom:14px;padding-bottom:10px;border-bottom:2px dashed #fff9c4}
+.todo-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #fffde7}
+.todo-item input[type=checkbox]{appearance:none;-webkit-appearance:none;width:18px;height:18px;flex-shrink:0;border:2px solid #ffe082;cursor:pointer;position:relative;image-rendering:pixelated}
+.todo-item input[type=checkbox]:checked{background:#ffe082}
+.todo-item input[type=checkbox]:checked::after{content:'✓';position:absolute;top:-2px;left:2px;font-size:12px;color:#fff;font-family:'Press Start 2P',monospace}
+.todo-text{font-size:9px;color:#5d4037;flex:1;letter-spacing:1px;word-break:break-all}
+.todo-text.done{text-decoration:line-through;color:#ccc}
+.todo-del{background:none;border:none;color:#ffe082;cursor:pointer;font-family:'Press Start 2P',monospace;font-size:8px;padding:4px;opacity:.5;transition:opacity .15s}
+.todo-del:hover{opacity:1}
+.add-todo{display:flex;gap:8px;margin-top:10px}
+.add-todo input{flex:1;padding:8px 10px;font-family:'Press Start 2P',monospace;font-size:8px;border:2px solid #fff9c4;outline:none;color:#f57f17;letter-spacing:1px}
+.add-todo input:focus{border-color:#ffe082}
+.add-todo button{background:#fff;border:2px solid #ffe082;color:#f57f17;padding:8px 14px;font-family:'Press Start 2P',monospace;font-size:8px;cursor:pointer;letter-spacing:1px;box-shadow:2px 2px 0 #fff9c4;transition:transform .1s}
+.add-todo button:hover{transform:translate(-1px,-1px);box-shadow:3px 3px 0 #fff9c4}
+.add-todo button:active{transform:translate(1px,1px);box-shadow:1px 1px 0 #fff9c4}
+.notes-area{width:100%;min-height:160px;padding:12px;font-family:'Press Start 2P',monospace;font-size:8px;border:2px solid #fff9c4;outline:none;resize:vertical;color:#5d4037;letter-spacing:1px;line-height:2;background:#fffef5}
+.notes-area:focus{border-color:#ffe082}
+.game-link{display:block;text-align:center;background:linear-gradient(135deg,#fff9c4,#ffe082);color:#fff;padding:14px;font-size:10px;text-decoration:none;letter-spacing:3px;border:2px solid #ffca28;box-shadow:4px 4px 0 rgba(0,0,0,.15);transition:transform .1s,box-shadow .1s}
+.game-link:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 rgba(0,0,0,.2)}
+.game-link:active{transform:translate(2px,2px);box-shadow:2px 2px 0 rgba(0,0,0,.15)}
+.saved-hint{font-size:7px;color:#ffb300;text-align:center;margin-top:16px;opacity:0;transition:opacity .3s}
+.saved-hint.show{opacity:1}
 </style>
 </head>
 <body>
 <div class="page">
-
-  <div class="pixel-art" id="fruit-art"></div>
-  <h1 class="fruit-title">香 蕉</h1>
-  <p class="subtitle">- BANANA -</p>
-
-  <div class="card">
-    <p class="welcome">
-      欢迎来到香蕉的世界！<br>
-      这里是黄色的像素乐园。<br>
-      香蕉，软糯而香甜，<br>
-      带着热带的气息。
-    </p>
-  </div>
-
-  <a href="index.html" class="back-btn">← 返回主页</a>
-  <p style="margin-top:20px;font-size:9px;color:#ffe082;letter-spacing:2px;">
-    <span class="blink">■</span> BANANA
-  </p>
-
+<div class="header"><a href="index.html" class="back-btn">← 返回</a><div class="title-area"><div class="fruit-name">香 蕉</div><div class="fruit-sub">- BANANA LOG -</div></div></div>
+<div class="art-block"><div class="pixel-art" id="fruitArt"></div></div>
+<div class="card"><div class="card-title">📋 今日计划</div><div id="todoList"></div><div class="add-todo"><input type="text" id="todoInput" placeholder="+ 添加新任务" maxlength="40"><button id="todoAddBtn">添加</button></div></div>
+<div class="card"><div class="card-title">📝 随笔记录</div><textarea class="notes-area" id="notesArea" placeholder="写点什么..."></textarea></div>
+<a href="game.html?level=2&ref=banana" class="game-link">▶ 进入香蕉关卡</a>
+<div class="saved-hint" id="savedHint">已自动保存</div>
 </div>
-
 <script>
-(function() {
-  const data = [
-    '            ',
-    '    YYY     ',
-    '   YYYYY    ',
-    '  YYYYYY    ',
-    '  YYYYYY    ',
-    '   YYYYYY   ',
-    '    YYYYY   ',
-    '     YYYY   ',
-    '      YYY   ',
-    '       Y    ',
-    '      BB    ',
-    '            ',
-  ];
-  const colors = { Y: '#ffcc00', B: '#8B6914' };
-  const size = 6;
-  const container = document.getElementById('fruit-art');
-  container.style.gridTemplateColumns = 'repeat(' + data[0].length + ', ' + size + 'px)';
-  container.style.gridTemplateRows = 'repeat(' + data.length + ', ' + size + 'px)';
-  for (let r = 0; r < data.length; r++) {
-    for (let c = 0; c < data[r].length; c++) {
-      const px = document.createElement('div');
-      px.style.width = size + 'px';
-      px.style.height = size + 'px';
-      px.style.backgroundColor = colors[data[r][c]] || 'transparent';
-      container.appendChild(px);
-    }
-  }
+(function(){
+const FRUIT='banana',PX=6;
+const data=['                ','                ','                ','                ','                ','        BB      ','        YY      ','       YYYY     ','      YYYYYY    ','     YYYYYYY    ','    YYYYYYYY    ','   YYYYYYYYYY   ','    YYYYYYYY    ','      YYYY      ','                ','                '];
+const colors={Y:'#ffcc00',B:'#8B6914'};
+const art=document.getElementById('fruitArt');
+art.style.gridTemplateColumns='repeat('+data[0].length+','+PX+'px)';art.style.gridTemplateRows='repeat('+data.length+','+PX+'px)';
+for(let r=0;r<data.length;r++)for(let c=0;c<data[r].length;c++){const px=document.createElement('div');px.style.width=PX+'px';px.style.height=PX+'px';px.style.backgroundColor=colors[data[r][c]]||'transparent';art.appendChild(px)}
+const SK='fruit_journal_'+FRUIT;let journal={todos:[],notes:''};
+try{const s=JSON.parse(localStorage.getItem(SK));if(s&&typeof s==='object')journal=s;if(!Array.isArray(journal.todos))journal.todos=[];if(typeof journal.notes!=='string')journal.notes=''}catch(e){}
+const todoList=document.getElementById('todoList'),todoInput=document.getElementById('todoInput'),notesArea=document.getElementById('notesArea'),savedHint=document.getElementById('savedHint');
+function save(){try{localStorage.setItem(SK,JSON.stringify(journal))}catch(e){}}
+function flash(){savedHint.classList.add('show');clearTimeout(savedHint._t);savedHint._t=setTimeout(()=>savedHint.classList.remove('show'),1500)}
+function renderTodos(){todoList.innerHTML='';journal.todos.forEach((t,i)=>{const row=document.createElement('div');row.className='todo-item';const cb=document.createElement('input');cb.type='checkbox';cb.checked=t.done;cb.addEventListener('change',()=>{journal.todos[i].done=cb.checked;save();renderTodos();flash()});const span=document.createElement('span');span.className='todo-text'+(t.done?' done':'');span.textContent=t.text;const del=document.createElement('button');del.className='todo-del';del.textContent='×';del.addEventListener('click',()=>{journal.todos.splice(i,1);save();renderTodos();flash()});row.appendChild(cb);row.appendChild(span);row.appendChild(del);todoList.appendChild(row)})}
+function addTodo(){const t=todoInput.value.trim();if(!t)return;journal.todos.push({text:t,done:false});todoInput.value='';save();renderTodos();flash()}
+todoInput.addEventListener('keydown',e=>{if(e.key==='Enter')addTodo()});document.getElementById('todoAddBtn').addEventListener('click',addTodo);
+notesArea.value=journal.notes;let nt;notesArea.addEventListener('input',()=>{journal.notes=notesArea.value;clearTimeout(nt);nt=setTimeout(()=>{save();flash()},600)});renderTodos();
 })();
 </script>
 </body>
