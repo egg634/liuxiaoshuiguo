@@ -264,6 +264,40 @@ body{
   background:rgba(255,213,79,.05);
   pointer-events:none;
 }
+
+/* ── 手机端适配 ── */
+@media (max-width: 600px) {
+  .back-btn {
+    top: 12px; left: 10px;
+    padding: 8px 14px;
+    font-size: 7px;
+    box-shadow: 2px 2px 0 rgba(0,0,0,.4);
+  }
+  .drag-hint {
+    font-size: 6px;
+    bottom: 14px;
+    letter-spacing: 1px;
+  }
+  .zoom-indicator {
+    bottom: 14px; left: 10px;
+    font-size: 6px;
+  }
+  .info-card {
+    max-width: 180px;
+    padding: 12px 14px;
+    font-size: 7px;
+    box-shadow: 4px 4px 0 rgba(0,0,0,.5);
+  }
+  .info-card .info-title { font-size: 10px; letter-spacing: 2px; }
+  .info-card .info-hint { font-size: 5px; }
+  .minimap {
+    width: 100px; height: 60px;
+    bottom: 12px; right: 8px;
+  }
+  .node-label { font-size: 7px; letter-spacing: 2px; }
+  .node-stars { gap: 3px; }
+  .node-stars .star { width: 7px; height: 7px; }
+}
 </style>
 </head>
 <body>

@@ -1,2 +1,5 @@
 .DS_Store
 start.sh
+*.png
+.claude/
+.netlify/

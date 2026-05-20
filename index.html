@@ -65,6 +65,7 @@ body {
 .card-sushi  .fruit-name { color: #fbe9e7; }
 .card-watermelon .fruit-name { color: #e8f5e9; }
 .card-strawberry .fruit-name { color: #fce4ec; }
+.card-grape  .fruit-name { color: #ede7f6; }
 .card-avocado .fruit-name { color: #f1f8e9; }
 
 .card-apple  .pixel-art { background: #ffcdd2; box-shadow: 6px 6px 0 rgba(180,0,0,.3), 0 0 0 4px rgba(255,59,48,.2); }
@@ -72,6 +73,7 @@ body {
 .card-sushi  .pixel-art { background: #ffccbc; box-shadow: 6px 6px 0 rgba(180,50,50,.3), 0 0 0 4px rgba(255,107,107,.2); }
 .card-watermelon .pixel-art { background: #c8e6c9; box-shadow: 6px 6px 0 rgba(0,100,0,.3), 0 0 0 4px rgba(76,175,80,.2); }
 .card-strawberry .pixel-art { background: #f8bbd0; box-shadow: 6px 6px 0 rgba(180,0,60,.3), 0 0 0 4px rgba(255,64,129,.2); }
+.card-grape  .pixel-art { background: #d1c4e9; box-shadow: 6px 6px 0 rgba(60,0,100,.3), 0 0 0 4px rgba(126,87,194,.2); }
 .card-avocado .pixel-art { background: #dcedc8; box-shadow: 6px 6px 0 rgba(40,80,0,.3), 0 0 0 4px rgba(124,179,66,.2); }
 
 /* ── Layout Toggle ── */
@@ -221,6 +223,51 @@ body {
   0%   { transform: translate(0,0) scale(1); opacity: 1; }
   100% { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; }
 }
+
+/* ── 手机端适配 ── */
+@media (max-width: 600px) {
+  .menu-box {
+    right: auto;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    top: 52%;
+    gap: 16px;
+    z-index: 100;
+  }
+  .menu-box-title {
+    font-size: 15px;
+    letter-spacing: 4px;
+    margin-bottom: 4px;
+  }
+  .menu-btn {
+    width: 250px;
+    font-size: 11px;
+    padding: 10px 16px;
+    letter-spacing: 2px;
+  }
+  .fruit-card {
+    width: 56px;
+    height: 56px;
+  }
+  .fruit-card .pixel-art {
+    transform: scale(0.7);
+  }
+  .layout-toggle-wrap {
+    top: 8px;
+    left: 8px;
+  }
+  .swap-label {
+    font-size: 5px;
+  }
+  .layout-toggle {
+    width: 16px;
+    height: 16px;
+  }
+  .footer {
+    font-size: 6px;
+    bottom: 10px;
+  }
+}
 </style>
 </head>
 <body>
@@ -235,9 +282,9 @@ body {
   <!-- ── 菜单方框 ── -->
   <div class="menu-box">
     <div class="menu-box-title">T R A V E L</div>
-    <a href="world.html" class="menu-btn btn-enter">进 入 世 界</a>
-    <a href="review.html" class="menu-btn btn-review">探 索 回 顾</a>
-    <a href="unfinished.html" class="menu-btn btn-unfinished">未 完 成 的 探 索</a>
+    <a href="world.html" class="menu-btn btn-enter">世 界 一</a>
+    <a href="world2.html" class="menu-btn btn-review">世 界 二</a>
+    <a href="unfinished.html" class="menu-btn btn-unfinished">世 界 三</a>
   </div>
 
   <a href="apple.html" class="fruit-card card-apple" data-fruit="apple">
@@ -263,6 +310,11 @@ body {
   <a href="strawberry.html" class="fruit-card card-strawberry" data-fruit="strawberry">
     <div class="pixel-art" id="art-strawberry"></div>
     <span class="fruit-name">草 莓</span>
+  </a>
+
+  <a href="grape.html" class="fruit-card card-grape" data-fruit="grape">
+    <div class="pixel-art" id="art-grape"></div>
+    <span class="fruit-name">葡 萄</span>
   </a>
 
   <a href="avocado.html" class="fruit-card card-avocado" data-fruit="avocado">
@@ -403,6 +455,27 @@ const fruitData = {
     ],
     colors: { bg: '#f8bbd0', R: '#ff4081', G: '#4caf50', Y: '#ffcc00' }
   },
+  grape: {
+    data: [
+      '                ',
+      '                ',
+      '                ',
+      '     PPPPPP     ',
+      '    PPPPPPPP    ',
+      '    PPPPPPPP    ',
+      '   PPPP  PPPP   ',
+      '   PPPP  PPPP   ',
+      '   PPPPPPPPPP   ',
+      '    PPPPPPPP    ',
+      '    PPPPPPPP    ',
+      '     PPPPPP     ',
+      '      GGGG      ',
+      '       GG       ',
+      '                ',
+      '                ',
+    ],
+    colors: { bg: '#d1c4e9', P: '#7e57c2', G: '#4caf50' }
+  },
   avocado: {
     data: [
       '                ',
@@ -497,29 +570,77 @@ function getBounds() {
   return { w: container.clientWidth, h: container.clientHeight };
 }
 
-let layoutMode = 'grid';
+let layoutMode = 'watch';
 
-function getBtnCenterY(selector) {
-  const btn = document.querySelector(selector);
-  const r = btn.getBoundingClientRect();
-  return r.top + r.height / 2;
-}
-
-function setGridLayout() {
+// iWatch-style staggered honeycomb layout
+//     [0] [1]
+//   [2] [3] [4]
+//     [5] [6]
+function setWatchLayout() {
   const bounds = getBounds();
-  const cols = 3;
-  const gridLeft = MARGIN;
-  const gridWidth = bounds.w - 36 - 375 - 24 - MARGIN - 40; // leave room for menu on right
-  const cellW = gridWidth / cols;
+  const isMobile = bounds.w <= 600;
 
-  const btn1Y = getBtnCenterY('.btn-enter');
-  const btn3Y = getBtnCenterY('.btn-unfinished');
+  if (isMobile) {
+    // 手机端：卡片缩小，全屏居中排列，菜单浮于上方
+    const cardW = 56;
+    const cardH = 56;
+    const gapX = 14;
+    const gapY = 10;
+    const cellW = cardW + gapX;
+    const cellH = cardH + gapY;
+    const gridW = 3 * cellW;
+    const gridH = 3 * cellH;
+    const startX = (bounds.w - gridW) / 2;
+    const startY = Math.max(20, (bounds.h - gridH) / 2 - 40);
+
+    const layout = [
+      { row: 0, col: 0 }, { row: 0, col: 1 },
+      { row: 1, col: 0 }, { row: 1, col: 1 }, { row: 1, col: 2 },
+      { row: 2, col: 0 }, { row: 2, col: 1 },
+    ];
+
+    cards.forEach((card, i) => {
+      const { row, col } = layout[i];
+      const offsetX = (row % 2 === 0) ? cellW / 2 : 0;
+      card.x = startX + offsetX + col * cellW;
+      card.y = startY + row * cellH;
+      card.vx = 0;
+      card.vy = 0;
+      card.el.style.left = card.x + 'px';
+      card.el.style.top = card.y + 'px';
+      card.el.style.transition = 'left .4s ease, top .4s ease';
+    });
+    return;
+  }
+
+  // PC端：原布局
+  const cardW = 80;
+  const cardH = 80;
+  const gapX = 28;
+  const gapY = 22;
+  const cellW = cardW + gapX;
+  const cellH = cardH + gapY;
+
+  const menuWidth = 375 + 36 + 24;
+  const availW = bounds.w - menuWidth;
+  const availH = bounds.h;
+
+  const gridW = 3 * cellW;
+  const gridH = 3 * cellH;
+  const startX = (availW - gridW) / 2;
+  const startY = (availH - gridH) / 2;
+
+  const layout = [
+    { row: 0, col: 0 }, { row: 0, col: 1 },
+    { row: 1, col: 0 }, { row: 1, col: 1 }, { row: 1, col: 2 },
+    { row: 2, col: 0 }, { row: 2, col: 1 },
+  ];
 
   cards.forEach((card, i) => {
-    const col = i % cols;
-    const row = Math.floor(i / cols);
-    card.x = gridLeft + col * cellW + (cellW - card.w) / 2;
-    card.y = (row === 0 ? btn1Y : btn3Y) - card.h / 2;
+    const { row, col } = layout[i];
+    const offsetX = (row % 2 === 0) ? cellW / 2 : 0;
+    card.x = startX + offsetX + col * cellW;
+    card.y = startY + row * cellH;
     card.vx = 0;
     card.vy = 0;
     card.el.style.left = card.x + 'px';
@@ -539,7 +660,7 @@ function setRandomLayout() {
 }
 
 function animate() {
-  if (layoutMode === 'grid') {
+  if (layoutMode === 'watch') {
     requestAnimationFrame(animate);
     return;
   }
@@ -621,7 +742,7 @@ function burstCard(card) {
   const info = fruitData[fruitName];
   const colorKeys = Object.keys(info.colors).filter(k => k !== 'bg');
   const particleCount = 24;
-  const animDuration = layoutMode === 'grid' ? '0.55s' : '1.0s';
+  const animDuration = layoutMode === 'watch' ? '0.55s' : '1.0s';
   for (let i = 0; i < particleCount; i++) {
     const p = document.createElement('div');
     p.className = 'pixel-particle';
@@ -642,7 +763,7 @@ function burstCard(card) {
       animation-duration: ${animDuration};
     `;
     document.body.appendChild(p);
-    setTimeout(() => p.remove(), layoutMode === 'grid' ? 700 : 1100);
+    setTimeout(() => p.remove(), layoutMode === 'watch' ? 700 : 1100);
   }
 
   // Hide original card contents
@@ -653,7 +774,7 @@ function burstCard(card) {
     // Moving mode: no navigation, track burst count
     burstCount++;
     if (burstCount >= cards.length) {
-      // All cards burst — reset to grid
+      // All cards burst — reset to watch layout
       setTimeout(() => {
         burstCount = 0;
         cards.forEach(c => {
@@ -663,12 +784,12 @@ function burstCard(card) {
           const n = c.el.querySelector('.fruit-name');
           if (n) n.style.opacity = '';
         });
-        layoutMode = 'grid';
-        setGridLayout();
+        layoutMode = 'watch';
+        setWatchLayout();
       }, 1000);
     }
   } else {
-    // Grid mode: navigate after animation
+    // Watch mode: navigate after animation
     setTimeout(() => {
       window.location.href = href;
     }, 500);
@@ -697,14 +818,17 @@ for (const card of cards) {
   });
 }
 
-// 6. Layout toggle
+// 6. Layout toggle — two states: watch ↔ random
+const swapLabel = document.querySelector('.swap-label');
 document.getElementById('layoutToggle').addEventListener('click', () => {
-  if (layoutMode === 'random') {
-    layoutMode = 'grid';
-    setGridLayout();
-  } else {
+  if (layoutMode === 'watch') {
     layoutMode = 'random';
+    swapLabel.textContent = 'random';
     setRandomLayout();
+  } else {
+    layoutMode = 'watch';
+    swapLabel.textContent = 'swap';
+    setWatchLayout();
   }
 });
 
@@ -713,8 +837,8 @@ let rt;
 window.addEventListener('resize', () => {
   clearTimeout(rt);
   rt = setTimeout(() => {
-    if (layoutMode === 'grid') {
-      setGridLayout();
+    if (layoutMode === 'watch') {
+      setWatchLayout();
     } else {
       const b = getBounds();
       for (const c of cards) {
@@ -727,7 +851,8 @@ window.addEventListener('resize', () => {
   }, 200);
 });
 
-setGridLayout();
+setWatchLayout();
+swapLabel.textContent = 'swap';
 requestAnimationFrame(animate);
 
 })();

@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Linia Super - 世界二</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+
+body{
+  overflow:hidden;
+  font-family:'Press Start 2P',monospace;
+  height:100vh;width:100vw;
+  user-select:none;-webkit-user-select:none;
+  touch-action:none;
+  image-rendering:pixelated;
+}
+
+canvas{position:fixed;inset:0;z-index:1;image-rendering:pixelated}
+
+.ui-layer{position:fixed;inset:0;z-index:10;pointer-events:none}
+.ui-layer>*{pointer-events:auto}
+
+.top-bar{
+  position:absolute;top:12px;left:12px;right:12px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.pixel-btn{
+  background:rgba(0,0,0,.5);
+  border:2px solid rgba(255,255,255,.3);
+  color:rgba(255,255,255,.85);
+  padding:10px 16px;font-family:'Press Start 2P',monospace;
+  font-size:8px;text-decoration:none;cursor:pointer;
+  letter-spacing:2px;image-rendering:pixelated;
+  box-shadow:3px 3px 0 rgba(0,0,0,.35);
+  transition:transform .08s,box-shadow .08s;
+}
+.pixel-btn:hover{background:rgba(0,0,0,.65);border-color:rgba(255,255,255,.5)}
+.pixel-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(0,0,0,.35)}
+
+.level-info{text-align:center}
+.level-name{font-size:10px;color:#ffd54f;letter-spacing:3px;margin-bottom:4px;
+  text-shadow:2px 2px 0 rgba(0,0,0,.5)}
+.level-num{font-size:6px;color:rgba(255,255,255,.3);letter-spacing:2px}
+
+.target-bar{
+  position:absolute;top:72px;left:50%;transform:translateX(-50%);
+  display:flex;align-items:center;gap:8px;
+  background:rgba(0,0,0,.6);border:2px solid rgba(255,255,255,.15);
+  padding:8px 18px;
+  box-shadow:4px 4px 0 rgba(0,0,0,.35);
+  flex-wrap:wrap;justify-content:center;max-width:95vw;
+}
+.target-label{font-size:6px;color:rgba(255,255,255,.35);letter-spacing:3px;margin-right:4px}
+.target-seq-dot{
+  width:22px;height:22px;border-radius:50%;
+  border:2px solid rgba(255,255,255,.2);
+  transition:all .25s;
+  position:relative;
+}
+.target-seq-dot.matched{
+  border-color:#ffd54f;opacity:.55;transform:scale(.7);
+  box-shadow:0 0 8px rgba(255,213,79,.4);
+}
+.target-seq-dot.current{
+  border-color:#fff;
+  box-shadow:0 0 14px rgba(255,255,255,.5),0 0 24px rgba(255,255,255,.2);
+  animation:currentPulse .8s ease-in-out infinite;
+}
+@keyframes currentPulse{
+  0%,100%{box-shadow:0 0 14px rgba(255,255,255,.5),0 0 24px rgba(255,255,255,.2)}
+  50%{box-shadow:0 0 20px rgba(255,255,255,.8),0 0 36px rgba(255,255,255,.35)}
+}
+.target-arrow{
+  font-size:9px;color:rgba(255,255,255,.2);
+  margin:0 -2px;
+}
+.seq-index{
+  position:absolute;top:-10px;right:-10px;
+  font-size:6px;color:rgba(255,213,79,.8);
+  background:rgba(0,0,0,.6);padding:1px 3px;
+  border-radius:2px;
+}
+
+.hint-text{
+  position:absolute;bottom:70px;left:50%;transform:translateX(-50%);
+  font-size:8px;color:rgba(255,255,255,.55);letter-spacing:2px;
+  opacity:0;transition:opacity .4s;white-space:nowrap;
+  text-shadow:2px 2px 0 rgba(0,0,0,.4);
+  background:rgba(0,0,0,.35);padding:8px 18px;
+  border:1px solid rgba(255,255,255,.08);
+  text-align:center;line-height:1.6;
+}
+.hint-text.show{opacity:1}
+
+.win-overlay{
+  position:fixed;inset:0;z-index:100;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity .5s;
+}
+.win-overlay.show{opacity:1;pointer-events:auto}
+.win-bg{position:absolute;inset:0;background:rgba(2,1,5,.9)}
+.win-star{font-size:48px;margin-bottom:12px;position:relative;z-index:1;animation:winPop .5s ease-out}
+@keyframes winPop{0%{transform:scale(0)rotate(-30deg)}60%{transform:scale(1.25)rotate(5deg)}100%{transform:scale(1)rotate(0)}}
+.win-title{font-size:18px;color:#ffd54f;letter-spacing:4px;position:relative;z-index:1;margin-bottom:8px;
+  text-shadow:3px 3px 0 rgba(0,0,0,.5)}
+.win-sub{font-size:7px;color:rgba(255,255,255,.45);letter-spacing:3px;position:relative;z-index:1;margin-bottom:28px}
+.win-btns{display:flex;gap:16px;position:relative;z-index:1}
+
+.fail-flash{
+  position:fixed;inset:0;z-index:50;pointer-events:none;
+  background:rgba(255,50,50,.12);opacity:0;transition:opacity .08s;
+}
+
+.pulse-indicator{
+  position:absolute;bottom:20px;right:20px;
+  font-size:6px;color:rgba(255,255,255,.25);letter-spacing:2px;
+}
+
+/* ── 手机端适配 ── */
+@media (max-width: 600px) {
+  .top-bar {
+    top: 8px; left: 6px; right: 6px;
+    gap: 4px;
+  }
+  .pixel-btn {
+    padding: 8px 10px;
+    font-size: 6px;
+    letter-spacing: 1px;
+    box-shadow: 2px 2px 0 rgba(0,0,0,.35);
+  }
+  .level-name { font-size: 7px; letter-spacing: 1px; }
+  .level-num { font-size: 5px; }
+
+  .target-bar {
+    top: 52px;
+    padding: 6px 10px;
+    gap: 4px;
+  }
+  .target-label { font-size: 5px; margin-right: 2px; }
+  .target-seq-dot { width: 16px; height: 16px; }
+  .target-arrow { font-size: 6px; margin: 0 -1px; }
+  .seq-index {
+    font-size: 4px; top: -8px; right: -8px;
+    padding: 1px 2px;
+  }
+
+  .hint-text {
+    font-size: 6px;
+    white-space: normal;
+    bottom: 46px;
+    padding: 6px 10px;
+    max-width: 88vw;
+    letter-spacing: 1px;
+    line-height: 1.5;
+  }
+
+  .win-title { font-size: 13px; letter-spacing: 2px; }
+  .win-star { font-size: 32px; }
+  .win-sub { font-size: 6px; }
+  .win-btns { gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+  .pulse-indicator { bottom: 14px; right: 10px; font-size: 5px; }
+}
+</style>
+</head>
+<body>
+
+<canvas id="c"></canvas>
+
+<div class="ui-layer">
+  <div class="top-bar">
+    <a href="world2.html" class="pixel-btn">← 返回</a>
+    <div class="level-info">
+      <div class="level-name" id="levelName"></div>
+      <div class="level-num" id="levelNum"></div>
+    </div>
+    <button class="pixel-btn" id="retryBtn">重 置</button>
+    <button class="pixel-btn" id="answerBtn">答 案</button>
+  </div>
+
+  <div class="target-bar" id="targetBar"></div>
+  <div class="hint-text" id="hintText">按住拖动画线 · 按颜色顺序穿过目标<br>六边形会脉动隐藏 · 把握时机!</div>
+  <div class="pulse-indicator" id="pulseIndicator"></div>
+</div>
+
+<div class="win-overlay" id="winOverlay">
+  <div class="win-bg"></div>
+  <div class="win-star">★</div>
+  <div class="win-title">通 关 !</div>
+  <div class="win-sub" id="winSub"></div>
+  <div class="win-btns">
+    <button class="pixel-btn" id="winRetry">再试一次</button>
+    <a class="pixel-btn" id="winMapLink">返回地图</a>
+  </div>
+</div>
+<div class="fail-flash" id="failFlash"></div>
+
+<script>
+(function(){
+const canvas=document.getElementById('c');
+const ctx=canvas.getContext('2d');
+ctx.imageSmoothingEnabled=false;
+
+// ═══════════════════════════════════
+// 关卡数据 — Linia Super 序列制
+// ═══════════════════════════════════
+const levelData={
+  1:{name:'樱 桃',en:'CHERRY',bg:'#5d2a30',
+    colors:['#e91e63','#4caf50','#5d4037','#ff9800','#9c27b0','#2196f3'],
+    sequence:['#e91e63','#4caf50','#5d4037'],
+    cols:4, rows:3, radius:50, gapMul:1.3,
+    pulseSpeed:0, pulseIntensity:0},
+
+  2:{name:'芒 果',en:'MANGO',bg:'#5c3a20',
+    colors:['#ff9800','#7b1fa2','#4caf50','#ffeb3b','#e91e63','#00bcd4'],
+    sequence:['#ff9800','#7b1fa2','#4caf50','#ffeb3b'],
+    cols:4, rows:4, radius:44, gapMul:1.25,
+    pulseSpeed:0, pulseIntensity:0},
+
+  3:{name:'蜜 桃',en:'PEACH',bg:'#5d3040',
+    colors:['#f48fb1','#1565c0','#4caf50','#ff5252','#ffd54f','#ff9800','#9c27b0'],
+    sequence:['#f48fb1','#4caf50','#ff5252','#ffd54f'],
+    cols:5, rows:4, radius:38, gapMul:1.2,
+    pulseSpeed:0.025, pulseIntensity:0.18},
+
+  4:{name:'橙 子',en:'ORANGE',bg:'#5d3525',
+    colors:['#ff9800','#e91e63','#4caf50','#2196f3','#ffeb3b','#9c27b0','#ff5252','#00bcd4'],
+    sequence:['#ff9800','#e91e63','#4caf50','#2196f3','#ffeb3b'],
+    cols:5, rows:5, radius:34, gapMul:1.2,
+    pulseSpeed:0.035, pulseIntensity:0.30},
+
+  5:{name:'蓝 莓',en:'BLUEBERRY',bg:'#2a3050',
+    colors:['#3f51b5','#ff5252','#00e676','#ffeb3b','#e040fb','#00bcd4','#ff9800','#795548'],
+    sequence:['#3f51b5','#ff5252','#00e676','#ffeb3b','#e040fb','#00bcd4'],
+    cols:6, rows:5, radius:30, gapMul:1.15,
+    pulseSpeed:0.050, pulseIntensity:0.42},
+
+  6:{name:'猕 猴 桃',en:'KIWI',bg:'#2d3a28',
+    colors:['#4caf50','#f44336','#ffeb3b','#2196f3','#e040fb','#ff9800','#00bcd4','#5d4037','#fafafa'],
+    sequence:['#4caf50','#ffeb3b','#2196f3','#e040fb','#ff9800','#00bcd4'],
+    cols:6, rows:6, radius:28, gapMul:1.12,
+    pulseSpeed:0.065, pulseIntensity:0.55},
+
+  7:{name:'椰 子',en:'COCONUT',bg:'#3d3228',
+    colors:['#4e342e','#fafafa','#e91e63','#ffeb3b','#2196f3','#4caf50','#ff9800','#9c27b0','#00bcd4','#ff5252'],
+    sequence:['#4e342e','#fafafa','#e91e63','#ffeb3b','#2196f3','#4caf50','#ff9800'],
+    cols:7, rows:6, radius:26, gapMul:1.1,
+    pulseSpeed:0.085, pulseIntensity:0.68},
+};
+
+// ═══════════════════════════════════
+// 初始化关卡
+// ═══════════════════════════════════
+const params=new URLSearchParams(window.location.search);
+let currentLevel=parseInt(params.get('level'))||1;
+currentLevel=Math.max(1,Math.min(7,currentLevel));
+const ref=params.get('ref')||'world2';
+const lv=levelData[currentLevel];
+const colors=lv.colors;
+const sequence=lv.sequence.slice();
+const seqLen=sequence.length;
+
+const seqColorSet=new Set(sequence);
+const nonSeqColors=colors.filter(c=>!seqColorSet.has(c));
+const safeNonSeqColors=nonSeqColors.length>=3?nonSeqColors:['#555','#777','#999','#444','#666'];
+
+let dragging=false;
+let lineStart=null, lineEnd=null;
+let particles=[];
+let gameWon=false;
+let startTime=Date.now();
+let hexes=[];
+let hitHexes=[];
+let solutionLine=null;
+let seqMatchIndex=0;
+
+// ═══════════════════════════════════
+// 六边形网格辅助
+// ═══════════════════════════════════
+const SQRT3=Math.sqrt(3);
+
+function hexCenter(col,row,r,gapMul,ox,oy){
+  const w=SQRT3*r*gapMul;
+  const h=1.5*r*gapMul;
+  return {x:ox+col*w+(row%2===1?w/2:0)+w/2, y:oy+row*h+r};
+}
+
+function distPointToSegment(px,py,ax,ay,bx,by){
+  const abx=bx-ax, aby=by-ay;
+  const lenSq=abx*abx+aby*aby;
+  if(lenSq<1)return Math.hypot(px-ax,py-ay);
+  let t=((px-ax)*abx+(py-ay)*aby)/lenSq;
+  t=Math.max(0,Math.min(1,t));
+  return Math.hypot(px-(ax+t*abx),py-(ay+t*aby));
+}
+
+function projectOnLine(px,py,ax,ay,bx,by){
+  const abx=bx-ax, aby=by-ay;
+  const lenSq=abx*abx+aby*aby;
+  if(lenSq<1)return 0;
+  return ((px-ax)*abx+(py-ay)*aby)/Math.sqrt(lenSq);
+}
+
+// ═══════════════════════════════════
+// 六边形脉冲系统
+// ═══════════════════════════════════
+function getPulseAlpha(hex){
+  if(lv.pulseIntensity===0)return 1;
+  const raw=0.5+0.5*Math.sin(hex.pulsePhase);
+  return 1-lv.pulseIntensity*(1-raw);
+}
+
+const HIT_ALPHA_THRESHOLD=0.30;
+
+// ═══════════════════════════════════
+// 构建可解六边形网格
+// ═══════════════════════════════════
+function buildHexGrid(){
+  hexes=[];
+  const r=lv.radius, cols=lv.cols, rows=lv.rows, gapMul=lv.gapMul;
+  const vw=canvas.width, vh=canvas.height;
+  const topReserve=130, bottomReserve=60;
+  const availH=vh-topReserve-bottomReserve;
+  const w=SQRT3*r*gapMul, h=1.5*r*gapMul;
+  const gridW=cols*w+w/2, gridH=rows*h+r;
+  const scale=Math.min(1, vw/gridW*0.88, availH/gridH*0.85);
+  const scR=Math.floor(r*scale);
+  const scW=SQRT3*scR*gapMul, scH=1.5*scR*gapMul;
+  const scGridW=cols*scW+scW/2, scGridH=rows*scH+scR;
+  const ox=(vw-scGridW)/2;
+  const oy=topReserve+(availH-scGridH)/2;
+  const totalCells=cols*rows;
+
+  const positions=[];
+  for(let row=0;row<rows;row++){
+    for(let col=0;col<cols;col++){
+      positions.push(hexCenter(col,row,scR,gapMul,ox,oy));
+    }
+  }
+
+  const hitR=scR*0.8;
+  const extraInterference=Math.max(1, Math.floor(seqLen*0.6)+currentLevel-2);
+
+  let found=false;
+  for(let trial=0;trial<500&&!found;trial++){
+    let ax,ay,bx,by;
+
+    if(trial<300){
+      const midIdx=Math.floor(Math.random()*totalCells);
+      const midX=positions[midIdx].x, midY=positions[midIdx].y;
+      const angle=Math.random()*Math.PI;
+      const ux=Math.cos(angle), uy=Math.sin(angle);
+      const ext=450;
+      ax=midX-ux*ext; ay=midY-uy*ext;
+      bx=midX+ux*ext; by=midY+uy*ext;
+    }else{
+      const i1=Math.floor(Math.random()*totalCells);
+      let i2=Math.floor(Math.random()*totalCells);
+      if(i1===i2)i2=(i1+1)%totalCells;
+      const dx2=positions[i2].x-positions[i1].x;
+      const dy2=positions[i2].y-positions[i1].y;
+      const ext2=250;
+      ax=positions[i1].x-dx2*0.4-ext2*(Math.random()-.5);
+      ay=positions[i1].y-dy2*0.4-ext2*(Math.random()-.5);
+      bx=positions[i2].x+dx2*0.4+ext2*(Math.random()-.5);
+      by=positions[i2].y+dy2*0.4+ext2*(Math.random()-.5);
+    }
+
+    const segLen=Math.hypot(bx-ax,by-ay);
+    if(segLen<30)continue;
+
+    // 找出直线上所有六边形（按投影排序）
+    const onLine=[];
+    for(let i=0;i<totalCells;i++){
+      const d=distPointToSegment(positions[i].x,positions[i].y,ax,ay,bx,by);
+      if(d<hitR){
+        const proj=projectOnLine(positions[i].x,positions[i].y,ax,ay,bx,by);
+        onLine.push({idx:i,proj,d});
+      }
+    }
+    onLine.sort((a,b)=>a.proj-b.proj);
+
+    const neededOnLine=seqLen+extraInterference;
+    if(onLine.length<neededOnLine)continue;
+
+    // 选择序列起始位置（在直线上留出前后干扰色）
+    const minStart=Math.max(0, Math.floor(extraInterference/3));
+    const maxStart=Math.min(onLine.length-seqLen-1, onLine.length-seqLen-Math.floor(extraInterference/3));
+    if(maxStart<minStart)continue;
+    const seqStartIdx=minStart+Math.floor(Math.random()*(maxStart-minStart+1));
+
+    // 分配颜色
+    const colorAssign=new Array(totalCells);
+
+    // 线上：序列段分配目标颜色
+    for(let s=0;s<seqLen;s++){
+      colorAssign[onLine[seqStartIdx+s].idx]=sequence[s];
+    }
+    // 线上：其余分配非目标干扰色
+    for(let s=0;s<onLine.length;s++){
+      if(colorAssign[onLine[s].idx]===undefined){
+        colorAssign[onLine[s].idx]=safeNonSeqColors[s%safeNonSeqColors.length];
+      }
+    }
+    // 线下：随机颜色（包含目标色的red herrings）
+    for(let i=0;i<totalCells;i++){
+      if(colorAssign[i]===undefined){
+        colorAssign[i]=colors[Math.floor(Math.random()*colors.length)];
+      }
+    }
+
+    // 验证：直线上应包含完整序列作为子序列
+    if(verifyLineHasSequence(ax,ay,bx,by,positions,colorAssign,hitR)){
+      solutionLine={ax,ay,bx,by};
+      for(let i=0;i<totalCells;i++){
+        hexes.push({
+          baseX:positions[i].x, baseY:positions[i].y,
+          cx:positions[i].x, cy:positions[i].y,
+          color:colorAssign[i], radius:scR,
+          pulsePhase:Math.random()*Math.PI*2,
+        });
+      }
+      found=true;
+    }
+  }
+
+  if(!found){
+    // 回退：放宽条件
+    for(let fb=0;fb<300&&!found;fb++){
+      const fAngle=(fb/300)*Math.PI;
+      const ux=Math.cos(fAngle), uy=Math.sin(fAngle);
+      const fax=ox-ux*200, fay=oy-uy*200;
+      const fbx=ox+scGridW+ux*200, fby=oy+scGridH+uy*200;
+
+      const fOnLine=[];
+      for(let i=0;i<totalCells;i++){
+        const d=distPointToSegment(positions[i].x,positions[i].y,fax,fay,fbx,fby);
+        if(d<hitR*1.2){
+          const proj=projectOnLine(positions[i].x,positions[i].y,fax,fay,fbx,fby);
+          fOnLine.push({idx:i,proj});
+        }
+      }
+      fOnLine.sort((a,b)=>a.proj-b.proj);
+      if(fOnLine.length<seqLen)continue;
+
+      const fAssign=new Array(totalCells);
+      for(let s=0;s<seqLen&&s<fOnLine.length;s++){
+        fAssign[fOnLine[s].idx]=sequence[s];
+      }
+      for(let s=seqLen;s<fOnLine.length;s++){
+        fAssign[fOnLine[s].idx]=safeNonSeqColors[s%safeNonSeqColors.length];
+      }
+      for(let i=0;i<totalCells;i++){
+        if(fAssign[i]===undefined)fAssign[i]=colors[Math.floor(Math.random()*colors.length)];
+      }
+      if(verifyLineHasSequence(fax,fay,fbx,fby,positions,fAssign,hitR*1.2)){
+        solutionLine={ax:fax,ay:fay,bx:fbx,by:fby};
+        for(let i=0;i<totalCells;i++){
+          hexes.push({
+            baseX:positions[i].x, baseY:positions[i].y,
+            cx:positions[i].x, cy:positions[i].y,
+            color:fAssign[i], radius:scR,
+            pulsePhase:Math.random()*Math.PI*2,
+          });
+        }
+        found=true;
+      }
+    }
+  }
+
+  // 终极回退
+  if(!found){
+    const dAssign=new Array(totalCells);
+    const dOnLine=[];
+    const dax=ox, day=oy, dbx=ox+scGridW, dby=oy+scGridH;
+    for(let i=0;i<totalCells;i++){
+      const d2=distPointToSegment(positions[i].x,positions[i].y,dax,day,dbx,dby);
+      if(d2<hitR*1.4){
+        const proj=projectOnLine(positions[i].x,positions[i].y,dax,day,dbx,dby);
+        dOnLine.push({idx:i,proj});
+      }
+    }
+    dOnLine.sort((a,b)=>a.proj-b.proj);
+    for(let s=0;s<seqLen&&s<dOnLine.length;s++){
+      dAssign[dOnLine[s].idx]=sequence[s];
+    }
+    for(let s=seqLen;s<dOnLine.length;s++){
+      dAssign[dOnLine[s].idx]=safeNonSeqColors[s%safeNonSeqColors.length];
+    }
+    for(let i=0;i<totalCells;i++){
+      if(dAssign[i]===undefined)dAssign[i]=colors[Math.floor(Math.random()*colors.length)];
+    }
+    solutionLine={ax:dax-60,ay:day-60,bx:dbx+60,by:dby+60};
+    for(let i=0;i<totalCells;i++){
+      hexes.push({
+        baseX:positions[i].x, baseY:positions[i].y,
+        cx:positions[i].x, cy:positions[i].y,
+        color:dAssign[i], radius:scR,
+        pulsePhase:Math.random()*Math.PI*2,
+      });
+    }
+  }
+}
+
+function verifyLineHasSequence(ax,ay,bx,by,positions,colorAssign,hitR){
+  const onLine=[];
+  for(let i=0;i<positions.length;i++){
+    const d=distPointToSegment(positions[i].x,positions[i].y,ax,ay,bx,by);
+    if(d<hitR){
+      const proj=projectOnLine(positions[i].x,positions[i].y,ax,ay,bx,by);
+      onLine.push({color:colorAssign[i],proj});
+    }
+  }
+  onLine.sort((a,b)=>a.proj-b.proj);
+  // 子序列匹配
+  let si=0;
+  for(const h of onLine){
+    if(h.color===sequence[si]){
+      si++;
+      if(si>=seqLen)return true;
+    }
+  }
+  return false;
+}
+
+// ═══════════════════════════════════
+// 线段碰撞检测（含脉冲可见性）
+// ═══════════════════════════════════
+function checkLineHits(){
+  if(!dragging||!lineStart||!lineEnd)return[];
+  const ax=lineStart.x, ay=lineStart.y;
+  const bx=lineEnd.x, by=lineEnd.y;
+  const segLen=Math.hypot(bx-ax,by-ay);
+  if(segLen<8)return[];
+
+  const hits=[];
+  for(const hex of hexes){
+    if(hex.cx<-200)continue;
+    // 脉冲隐藏判定
+    if(getPulseAlpha(hex)<HIT_ALPHA_THRESHOLD)continue;
+    const d=distPointToSegment(hex.cx,hex.cy,ax,ay,bx,by);
+    if(d<hex.radius*0.78){
+      const proj=projectOnLine(hex.cx,hex.cy,ax,ay,bx,by);
+      hits.push({hex,proj});
+    }
+  }
+  hits.sort((a,b)=>a.proj-b.proj);
+  return hits;
+}
+
+// ═══════════════════════════════════
+// 子序列匹配 — 计算当前匹配进度
+// ═══════════════════════════════════
+function calcSequenceMatch(hits){
+  const colorsOnLine=hits.map(h=>h.hex.color);
+  let matchedCount=0;
+  let si=0;
+  const matchedIndices=[];
+  for(let i=0;i<colorsOnLine.length&&si<seqLen;i++){
+    if(colorsOnLine[i]===sequence[si]){
+      matchedIndices.push(i);
+      si++;
+      matchedCount++;
+    }
+  }
+  return{matchedCount,matchedIndices};
+}
+
+// ═══════════════════════════════════
+// 粒子
+// ═══════════════════════════════════
+function spawnParticles(x,y,color,count){
+  for(let i=0;i<count;i++){
+    const angle=Math.random()*Math.PI*2;
+    const speed=3+Math.random()*10;
+    particles.push({
+      x,y,color,
+      vx:Math.cos(angle)*speed,
+      vy:Math.sin(angle)*speed,
+      life:1,decay:.008+Math.random()*.035,
+      size:3+Math.random()*6,
+    });
+  }
+}
+
+// ═══════════════════════════════════
+// UI
+// ═══════════════════════════════════
+document.body.style.background=lv.bg;
+document.getElementById('levelName').textContent=lv.name+' 关';
+document.getElementById('levelNum').textContent='LEVEL '+currentLevel+'/7';
+document.getElementById('winMapLink').href=ref==='index'?'index.html':'world2.html';
+
+function buildTargetUI(){
+  const bar=document.getElementById('targetBar');
+  bar.innerHTML='<span class="target-label">序列</span>';
+  sequence.forEach((c,i)=>{
+    const dot=document.createElement('div');
+    dot.className='target-seq-dot';
+    dot.id='tsd'+i;
+    dot.style.backgroundColor=c;
+    // 序号标签
+    const idx=document.createElement('span');
+    idx.className='seq-index';
+    idx.textContent=(i+1);
+    dot.appendChild(idx);
+    bar.appendChild(dot);
+    if(i<seqLen-1){
+      const arrow=document.createElement('span');
+      arrow.className='target-arrow';
+      arrow.textContent='→';
+      bar.appendChild(arrow);
+    }
+  });
+  document.getElementById('pulseIndicator').textContent=
+    lv.pulseIntensity>0?'脉动强度: '+(lv.pulseIntensity*100|0)+'%':'';
+}
+buildTargetUI();
+
+function updateTargetUI(matchInfo){
+  const matchedCount=matchInfo?matchInfo.matchedCount:0;
+  for(let i=0;i<seqLen;i++){
+    const dot=document.getElementById('tsd'+i);
+    if(!dot)continue;
+    dot.classList.remove('matched','current');
+    if(i<matchedCount){
+      dot.classList.add('matched');
+    }else if(i===matchedCount&&matchedCount>0){
+      dot.classList.add('current');
+    }
+  }
+}
+
+// ═══════════════════════════════════
+// Canvas resize
+// ═══════════════════════════════════
+function resize(){
+  canvas.width=window.innerWidth;
+  canvas.height=window.innerHeight;
+  buildSolvableGrid();
+}
+function buildSolvableGrid(){
+  hexes=[];solutionLine=null;hitHexes=[];seqMatchIndex=0;
+  buildHexGrid();
+}
+resize();
+window.addEventListener('resize',()=>{resize()});
+
+// ═══════════════════════════════════
+// 绘制六边形
+// ═══════════════════════════════════
+function drawHex(cx,cy,r,fillColor,strokeColor,alpha,lineW,glow,pulseAlpha){
+  ctx.save();
+  const finalAlpha=(alpha||1)*(pulseAlpha!==undefined?pulseAlpha:1);
+  ctx.globalAlpha=finalAlpha;
+  ctx.beginPath();
+  for(let i=0;i<6;i++){
+    const a=Math.PI/3*i-Math.PI/6;
+    const hx=cx+r*Math.cos(a);
+    const hy=cy+r*Math.sin(a);
+    if(i===0)ctx.moveTo(hx,hy);
+    else ctx.lineTo(hx,hy);
+  }
+  ctx.closePath();
+  if(fillColor){ctx.fillStyle=fillColor;ctx.fill()}
+  if(glow){
+    ctx.save();
+    ctx.shadowColor=glow;ctx.shadowBlur=glow==='#ffd54f'?16:8;
+    ctx.strokeStyle=strokeColor;ctx.lineWidth=lineW||2.5;
+    ctx.stroke();
+    ctx.restore();
+  }
+  if(strokeColor&&!glow){ctx.strokeStyle=strokeColor;ctx.lineWidth=lineW||2;ctx.stroke()}
+  ctx.restore();
+}
+
+// ═══════════════════════════════════
+// 输入 — 拖动画线
+// ═══════════════════════════════════
+function getPos(e){
+  if(e.touches&&e.touches.length>0)return{x:e.touches[0].clientX,y:e.touches[0].clientY};
+  return{x:e.clientX,y:e.clientY};
+}
+
+function onDrawStart(e){
+  if(gameWon)return;
+  dragging=true;
+  lineStart=getPos(e);
+  lineEnd=lineStart;
+  hitHexes=[];
+  seqMatchIndex=0;
+  updateTargetUI(null);
+  document.getElementById('hintText').classList.remove('show');
+}
+
+function onDrawMove(e){
+  if(!dragging||gameWon)return;
+  lineEnd=getPos(e);
+  hitHexes=checkLineHits();
+  const match=calcSequenceMatch(hitHexes);
+  seqMatchIndex=match.matchedCount;
+  updateTargetUI(match);
+}
+
+function onDrawEnd(){
+  if(!dragging)return;
+  const hits=checkLineHits();
+  dragging=false;
+  const match=calcSequenceMatch(hits);
+  if(match.matchedCount>=seqLen){
+    // 通关！
+    for(const h of hits){
+      spawnParticles(h.hex.cx,h.hex.cy,h.hex.color,18);
+    }
+    onWin();
+  }else{
+    // 未匹配：红色闪光提示
+    const flash=document.getElementById('failFlash');
+    flash.style.opacity='1';
+    setTimeout(()=>{flash.style.opacity='0'},180);
+    hitHexes=[];
+    seqMatchIndex=0;
+    updateTargetUI(null);
+  }
+  lineStart=null;lineEnd=null;
+}
+
+canvas.addEventListener('mousedown',(e)=>{e.preventDefault();onDrawStart(e)});
+canvas.addEventListener('mousemove',(e)=>{e.preventDefault();onDrawMove(e)});
+canvas.addEventListener('mouseup',(e)=>{e.preventDefault();onDrawEnd()});
+canvas.addEventListener('mouseleave',(e)=>{e.preventDefault();onDrawEnd()});
+
+canvas.addEventListener('touchstart',(e)=>{e.preventDefault();onDrawStart(e)},{passive:false});
+canvas.addEventListener('touchmove',(e)=>{e.preventDefault();onDrawMove(e)},{passive:false});
+canvas.addEventListener('touchend',(e)=>{e.preventDefault();onDrawEnd()});
+canvas.addEventListener('touchcancel',(e)=>{e.preventDefault();onDrawEnd()});
+
+// ═══════════════════════════════════
+// Win
+// ═══════════════════════════════════
+function onWin(){
+  gameWon=true;
+  dragging=false;
+  const elapsed=Math.floor((Date.now()-startTime)/1000);
+  document.getElementById('winSub').textContent=elapsed+' 秒完成!';
+  document.getElementById('winOverlay').classList.add('show');
+  for(let i=0;i<100;i++){
+    setTimeout(()=>{
+      const cx=window.innerWidth/2,cy=window.innerHeight/2;
+      const c=colors[Math.floor(Math.random()*colors.length)];
+      spawnParticles(cx+(Math.random()-.5)*400,cy+(Math.random()-.5)*400,c,3);
+    },i*12);
+  }
+  try{
+    const saved=JSON.parse(localStorage.getItem('liniaSeqProgress')||'{}');
+    saved[currentLevel]=true;
+    localStorage.setItem('liniaSeqProgress',JSON.stringify(saved));
+  }catch(e){}
+  const existing=document.querySelector('.next-btn');
+  if(existing)existing.remove();
+  if(currentLevel<7){
+    const nb=document.createElement('a');
+    nb.href='linia.html?level='+(currentLevel+1)+'&ref='+ref;
+    nb.className='pixel-btn next-btn';
+    nb.textContent='下一关 ▶';
+    nb.style.borderColor='rgba(255,213,79,.5)';nb.style.color='#ffd54f';
+    document.querySelector('.win-btns').appendChild(nb);
+  }
+}
+
+// ═══════════════════════════════════
+// Render
+// ═══════════════════════════════════
+function render(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  // 像素化棋盘格背景
+  const gs=40;
+  for(let x=0;x<canvas.width;x+=gs){
+    for(let y=0;y<canvas.height;y+=gs){
+      if((Math.floor(x/gs)+Math.floor(y/gs))%2===0){
+        ctx.fillStyle='rgba(255,255,255,.018)';
+        ctx.fillRect(x,y,gs,gs);
+      }
+    }
+  }
+
+  const now=Date.now();
+  const hitSet=new Set(hitHexes.map(h=>h.hex));
+
+  // 绘制六边形
+  for(const hex of hexes){
+    if(hex.cx<-200)continue;
+    const r=hex.radius;
+    const pulseAlpha=getPulseAlpha(hex);
+    const isHit=hitSet.has(hex);
+
+    // 阴影（也受脉冲影响）
+    drawHex(hex.cx+2,hex.cy+2,r,'rgba(0,0,0,.4)',null,.55,0,null,pulseAlpha);
+
+    // 主体
+    const strokeColor=isHit?'#ffd54f':'rgba(255,255,255,.22)';
+    const lineW=isHit?3.5:2;
+    const glowColor=isHit?'#ffd54f':null;
+
+    // 脉冲隐藏的六边形显示为褪色
+    const visAlpha=pulseAlpha<HIT_ALPHA_THRESHOLD?0.12+0.08*Math.sin(pulseAlpha*10):1;
+
+    drawHex(hex.cx,hex.cy,r,hex.color,strokeColor,visAlpha,lineW,glowColor,pulseAlpha>=HIT_ALPHA_THRESHOLD?1:0.12);
+
+    // 命中高亮闪烁
+    if(isHit&&pulseAlpha>=HIT_ALPHA_THRESHOLD){
+      ctx.save();ctx.globalAlpha=.3+.25*Math.sin(now*.02);
+      ctx.shadowColor='#ffd54f';ctx.shadowBlur=18;
+      ctx.strokeStyle='#ffd54f';ctx.lineWidth=3.5;
+      ctx.beginPath();
+      for(let i=0;i<6;i++){
+        const a=Math.PI/3*i-Math.PI/6;
+        if(i===0)ctx.moveTo(hex.cx+r*Math.cos(a),hex.cy+r*Math.sin(a));
+        else ctx.lineTo(hex.cx+r*Math.cos(a),hex.cy+r*Math.sin(a));
+      }
+      ctx.closePath();ctx.stroke();
+      ctx.restore();
+    }
+
+    // 极简脉动指示器（微弱光环）
+    if(lv.pulseIntensity>0&&!isHit&&pulseAlpha<0.7){
+      ctx.save();ctx.globalAlpha=(0.7-pulseAlpha)*0.25;
+      ctx.strokeStyle='rgba(255,255,255,.2)';ctx.lineWidth=1;
+      ctx.setLineDash([3,6]);
+      ctx.beginPath();
+      for(let i=0;i<6;i++){
+        const a=Math.PI/3*i-Math.PI/6;
+        if(i===0)ctx.moveTo(hex.cx+r*Math.cos(a),hex.cy+r*Math.sin(a));
+        else ctx.lineTo(hex.cx+r*Math.cos(a),hex.cy+r*Math.sin(a));
+      }
+      ctx.closePath();ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+  }
+
+  // 绘制线段
+  if(dragging&&lineStart&&lineEnd){
+    const ax=lineStart.x, ay=lineStart.y;
+    const bx=lineEnd.x, by=lineEnd.y;
+    const segLen=Math.hypot(bx-ax,by-ay);
+    if(segLen>3){
+      // 命中进度线段颜色
+      const progressColor=seqMatchIndex>=seqLen?'rgba(255,213,79,.5)':
+        seqMatchIndex>0?'rgba(255,213,79,.35)':'rgba(255,255,255,.15)';
+
+      ctx.save();ctx.lineCap='round';
+      ctx.strokeStyle=progressColor;ctx.lineWidth=16;
+      ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();
+      ctx.strokeStyle=seqMatchIndex>=seqLen?'rgba(255,213,79,.8)':'rgba(255,255,255,.55)';ctx.lineWidth=4;
+      ctx.stroke();
+      ctx.strokeStyle=seqMatchIndex>=seqLen?'#ffd54f':'#fff';ctx.lineWidth=2;
+      ctx.stroke();
+      // 起点圆点
+      ctx.fillStyle='#fff';
+      ctx.beginPath();ctx.arc(ax,ay,5,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='rgba(0,0,0,.5)';
+      ctx.beginPath();ctx.arc(ax,ay,2.5,0,Math.PI*2);ctx.fill();
+      // 终点（箭头提示）
+      ctx.fillStyle=seqMatchIndex>=seqLen?'#ffd54f':'rgba(255,255,255,.8)';
+      ctx.beginPath();ctx.arc(bx,by,4,0,Math.PI*2);ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  // 粒子
+  for(const p of particles){
+    ctx.fillStyle=p.color;
+    ctx.globalAlpha=p.life;
+    const s=Math.floor(p.size);
+    ctx.fillRect(Math.floor(p.x-s/2),Math.floor(p.y-s/2),s,s);
+  }
+  ctx.globalAlpha=1;
+
+  // 答案线
+  if(answerLine){
+    ctx.save();ctx.lineCap='round';
+    ctx.strokeStyle='rgba(255,213,79,.25)';ctx.lineWidth=18;
+    ctx.beginPath();ctx.moveTo(answerLine.ax,answerLine.ay);ctx.lineTo(answerLine.bx,answerLine.by);ctx.stroke();
+    ctx.strokeStyle='rgba(255,213,79,.65)';ctx.lineWidth=4;ctx.stroke();
+    ctx.setLineDash([8,6]);
+    ctx.strokeStyle='#ffd54f';ctx.lineWidth=2;ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+}
+
+// ═══════════════════════════════════
+// Update
+// ═══════════════════════════════════
+function update(){
+  if(gameWon)return;
+
+  // 脉冲动画更新
+  if(lv.pulseSpeed>0){
+    for(const hex of hexes){
+      hex.pulsePhase+=lv.pulseSpeed;
+      if(hex.pulsePhase>Math.PI*200)hex.pulsePhase-=Math.PI*200;
+    }
+  }
+
+  // 粒子衰减
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i];
+    p.x+=p.vx;p.y+=p.vy;
+    p.life-=p.decay;
+    if(p.life<=0)particles.splice(i,1);
+  }
+
+  // 拖拽时实时更新命中
+  if(dragging){
+    hitHexes=checkLineHits();
+    const match=calcSequenceMatch(hitHexes);
+    seqMatchIndex=match.matchedCount;
+    updateTargetUI(match);
+  }
+}
+
+// ═══════════════════════════════════
+// Loop
+// ═══════════════════════════════════
+function loop(){update();render();requestAnimationFrame(loop);}
+
+// ═══════════════════════════════════
+// Buttons
+// ═══════════════════════════════════
+let answerLine=null;
+
+function resetGame(){
+  gameWon=false;dragging=false;lineStart=null;lineEnd=null;
+  hitHexes=[];particles=[];startTime=Date.now();seqMatchIndex=0;
+  answerLine=null;
+  document.getElementById('winOverlay').classList.remove('show');
+  buildSolvableGrid();buildTargetUI();updateTargetUI(null);
+}
+document.getElementById('retryBtn').addEventListener('click',resetGame);
+document.getElementById('winRetry').addEventListener('click',resetGame);
+document.addEventListener('keydown',(e)=>{if(e.key==='r'||e.key==='R')resetGame()});
+
+document.getElementById('answerBtn').addEventListener('click',function(){
+  answerLine=solutionLine;
+  if(answerLine)setTimeout(()=>{answerLine=null},3500);
+});
+
+setTimeout(()=>document.getElementById('hintText').classList.add('show'),600);
+setTimeout(()=>document.getElementById('hintText').classList.remove('show'),7000);
+
+loop();
+})();
+</script>
+</body>
+</html>

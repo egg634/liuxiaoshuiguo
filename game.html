@@ -125,7 +125,7 @@ body{
 
 .bottle-body{
   position:relative;
-  width:68px;height:160px;
+  width:68px;height:var(--body-h,160px);
   background:rgba(0,0,0,.02);
   border:2px solid rgba(0,0,0,.12);
   border-top:none;overflow:hidden;
@@ -149,7 +149,7 @@ body{
 
 /* 液面 */
 .liquid-layer{
-  position:absolute;left:0;right:0;height:40px;
+  position:absolute;left:0;right:0;height:var(--layer-h,40px);
   transition:bottom .28s ease;
   z-index:2;
   border-top:1px solid rgba(255,255,255,.5);
@@ -269,6 +269,43 @@ body{
   70%{opacity:1}
   100%{opacity:0;transform:translate(-50%,-60%)scale(1)}
 }
+
+/* ── 手机端适配 ── */
+@media (max-width: 600px) {
+  .top-bar {
+    top: 14px; left: 10px; right: 10px;
+  }
+  .pixel-btn {
+    padding: 8px 10px;
+    font-size: 6px;
+    letter-spacing: 1px;
+    box-shadow: 2px 2px 0 rgba(0,0,0,.4);
+  }
+  .level-name { font-size: 7px; letter-spacing: 2px; }
+  .level-num { font-size: 5px; }
+  .game-area {
+    gap: 12px;
+    padding: 12px;
+    margin-top: 16px;
+  }
+  .bottle { width: 52px; }
+  .bottle-body { width: 52px; }
+  .bottle-neck { width: 24px; height: 12px; }
+  .move-counter {
+    font-size: 6px;
+    bottom: 18px;
+    letter-spacing: 2px;
+  }
+  .hint-text {
+    font-size: 6px;
+    letter-spacing: 1px;
+    padding: 6px 12px;
+  }
+  .win-title { font-size: 14px; letter-spacing: 3px; }
+  .win-sub { font-size: 7px; margin-bottom: 24px; }
+  .win-icon { width: 48px; height: 48px; }
+  .win-btns { gap: 10px; }
+}
 </style>
 </head>
 <body>
@@ -308,30 +345,31 @@ body{
 (function(){
 
 // ═══════════════════════════════════
-// 关卡数据 — x² 难度曲线: L1(3色) → L7(9色+5锁瓶)
+// 关卡数据 — 指数难度: L3≥50步, L7≥200步
+// cap↑ → 每瓶层数↑  色数↑ + 空瓶↓ + 锁瓶↑ → 步数指数级增长
 // ═══════════════════════════════════
 const levelData={
-  1:{name:'苹 果',en:'APPLE',difficulty:1,bgGradient:['#ffcdd2','#ef9a9a'],
+  1:{name:'苹 果',en:'APPLE',difficulty:1,bgGradient:['#ffcdd2','#ef9a9a'], cap:4,
     colors:[{name:'绯红',hex:'#e53935'},{name:'翠绿',hex:'#4caf50'},{name:'深褐',hex:'#5d4037'}],
     emptyBottles:3, lockedBottles:0, unlockThreshold:0},
-  2:{name:'香 蕉',en:'BANANA',difficulty:2,bgGradient:['#fff9c4','#fff176'],
-    colors:[{name:'金黄',hex:'#f9a825'},{name:'奶白',hex:'#fff8e1'},{name:'焦棕',hex:'#6d4c41'}],
+  2:{name:'香 蕉',en:'BANANA',difficulty:2,bgGradient:['#fff9c4','#fff176'], cap:4,
+    colors:[{name:'金黄',hex:'#f9a825'},{name:'奶白',hex:'#fff8e1'},{name:'焦棕',hex:'#6d4c41'},{name:'蜜橙',hex:'#ef6c00'}],
     emptyBottles:2, lockedBottles:0, unlockThreshold:0},
-  3:{name:'寿 司',en:'SUSHI',difficulty:3,bgGradient:['#ffccbc','#ffab91'],
-    colors:[{name:'鲑粉',hex:'#ff5252'},{name:'雪白',hex:'#eeeeee'},{name:'藻绿',hex:'#2e7d32'},{name:'酱褐',hex:'#4e342e'},{name:'芥黄',hex:'#f9a825'}],
-    emptyBottles:2, lockedBottles:1, unlockThreshold:1},
-  4:{name:'草 莓',en:'STRAWBERRY',difficulty:4,bgGradient:['#f8bbd0','#f48fb1'],
-    colors:[{name:'莓红',hex:'#d81b60'},{name:'叶绿',hex:'#66bb6a'},{name:'花黄',hex:'#ffeb3b'},{name:'奶粉',hex:'#ff8a80'},{name:'海蓝',hex:'#0288d1'},{name:'奶油',hex:'#fff9c4'}],
-    emptyBottles:2, lockedBottles:2, unlockThreshold:2},
-  5:{name:'西 瓜',en:'WATERMELON',difficulty:5,bgGradient:['#c8e6c9','#a5d6a7'],
-    colors:[{name:'深绿',hex:'#1b5e20'},{name:'浅绿',hex:'#8bc34a'},{name:'瓤红',hex:'#f44336'},{name:'籽黑',hex:'#212121'},{name:'皮白',hex:'#e8f5e9'},{name:'珊瑚',hex:'#ff6f00'},{name:'天蓝',hex:'#0277bd'}],
-    emptyBottles:2, lockedBottles:3, unlockThreshold:2},
-  6:{name:'牛 油 果',en:'AVOCADO',difficulty:6,bgGradient:['#dcedc8','#c5e1a5'],
-    colors:[{name:'墨绿',hex:'#1b5e20'},{name:'黄绿',hex:'#cddc39'},{name:'琥珀',hex:'#ffc107'},{name:'深褐',hex:'#4e342e'},{name:'浅绿',hex:'#dcedc8'},{name:'奶油',hex:'#fff9c4'},{name:'陶土',hex:'#d84315'},{name:'岩灰',hex:'#607d8b'}],
-    emptyBottles:2, lockedBottles:4, unlockThreshold:3},
-  7:{name:'葡 萄',en:'GRAPE',difficulty:7,bgGradient:['#f3e5f5','#e1bee7'],
-    colors:[{name:'深紫',hex:'#7b1fa2'},{name:'浅紫',hex:'#ce93d8'},{name:'酒红',hex:'#c62828'},{name:'琥珀',hex:'#ff8f00'},{name:'青蓝',hex:'#00897b'},{name:'玫粉',hex:'#e91e63'},{name:'靛蓝',hex:'#1565c0'},{name:'珊瑚',hex:'#ff5722'},{name:'橄榄',hex:'#827717'}],
-    emptyBottles:2, lockedBottles:5, unlockThreshold:3},
+  3:{name:'寿 司',en:'SUSHI',difficulty:3,bgGradient:['#ffccbc','#ffab91'], cap:4,
+    colors:[{name:'鲑粉',hex:'#ff5252'},{name:'雪白',hex:'#eeeeee'},{name:'藻绿',hex:'#2e7d32'},{name:'酱褐',hex:'#4e342e'},{name:'芥黄',hex:'#f9a825'},{name:'墨绿',hex:'#1b5e20'}],
+    emptyBottles:1, lockedBottles:2, unlockThreshold:2},
+  4:{name:'草 莓',en:'STRAWBERRY',difficulty:4,bgGradient:['#f8bbd0','#f48fb1'], cap:4,
+    colors:[{name:'莓红',hex:'#d81b60'},{name:'叶绿',hex:'#66bb6a'},{name:'花黄',hex:'#ffeb3b'},{name:'奶粉',hex:'#ff8a80'},{name:'海蓝',hex:'#0288d1'},{name:'奶油',hex:'#fff9c4'},{name:'深紫',hex:'#7b1fa2'}],
+    emptyBottles:1, lockedBottles:3, unlockThreshold:3},
+  5:{name:'西 瓜',en:'WATERMELON',difficulty:5,bgGradient:['#c8e6c9','#a5d6a7'], cap:5,
+    colors:[{name:'深绿',hex:'#1b5e20'},{name:'浅绿',hex:'#8bc34a'},{name:'瓤红',hex:'#f44336'},{name:'籽黑',hex:'#212121'},{name:'皮白',hex:'#e8f5e9'},{name:'琥珀',hex:'#ff6f00'},{name:'天蓝',hex:'#0277bd'},{name:'玫粉',hex:'#e91e63'},{name:'靛蓝',hex:'#1565c0'}],
+    emptyBottles:2, lockedBottles:4, unlockThreshold:4},
+  6:{name:'牛 油 果',en:'AVOCADO',difficulty:6,bgGradient:['#dcedc8','#c5e1a5'], cap:5,
+    colors:[{name:'墨绿',hex:'#1b5e20'},{name:'黄绿',hex:'#cddc39'},{name:'琥珀',hex:'#ffc107'},{name:'深褐',hex:'#4e342e'},{name:'橄榄',hex:'#827717'},{name:'奶油',hex:'#fff9c4'},{name:'陶土',hex:'#d84315'},{name:'岩灰',hex:'#607d8b'},{name:'酒红',hex:'#c62828'},{name:'珊瑚',hex:'#ff5722'},{name:'青蓝',hex:'#00897b'}],
+    emptyBottles:2, lockedBottles:5, unlockThreshold:5},
+  7:{name:'葡 萄',en:'GRAPE',difficulty:7,bgGradient:['#f3e5f5','#e1bee7'], cap:5,
+    colors:[{name:'深紫',hex:'#7b1fa2'},{name:'浅紫',hex:'#ce93d8'},{name:'酒红',hex:'#c62828'},{name:'琥珀',hex:'#ff8f00'},{name:'青蓝',hex:'#00897b'},{name:'玫粉',hex:'#e91e63'},{name:'靛蓝',hex:'#1565c0'},{name:'珊瑚',hex:'#ff5722'},{name:'橄榄',hex:'#827717'},{name:'墨绿',hex:'#1b5e20'},{name:'奶油',hex:'#fff9c4'},{name:'陶土',hex:'#d84315'},{name:'天蓝',hex:'#0277bd'}],
+    emptyBottles:2, lockedBottles:6, unlockThreshold:6},
 };
 
 // ═══════════════════════════════════
@@ -347,7 +385,9 @@ var wml=document.getElementById('winMapLink');if(wml)wml.href=ref==='index'?'ind
 const level=levelData[currentLevel];
 const colors=level.colors;
 const numColors=colors.length;
-const BOTTLE_CAP=4;
+const BOTTLE_CAP=level.cap||4;
+const LAYER_H=Math.floor(160/BOTTLE_CAP);
+const BOTTLE_BODY_H=BOTTLE_CAP*LAYER_H;
 const EMPTY_BOTTLES=level.emptyBottles||2;
 const LOCKED_BOTTLES=level.lockedBottles||0;
 const UNLOCK_THRESHOLD=level.unlockThreshold||0;
@@ -591,14 +631,15 @@ function render(){
 
     const body=document.createElement('div');
     body.className='bottle-body';
+    body.style.setProperty('--body-h',BOTTLE_BODY_H+'px');
     if(bottle.locked){
       body.style.background='rgba(0,0,0,.06)';
       body.style.borderColor='rgba(0,0,0,.05)';
     }
-    for(let ly=1;ly<4;ly++){
+    for(let ly=1;ly<BOTTLE_CAP;ly++){
       const line=document.createElement('div');
       line.className='bottle-line';
-      line.style.top=(ly*40)+'px';
+      line.style.top=(ly*LAYER_H)+'px';
       body.appendChild(line);
     }
 
@@ -606,8 +647,9 @@ function render(){
       const liquid=document.createElement('div');
       liquid.className='liquid-layer';
       const hex=colors[colorIdx].hex;
+      liquid.style.setProperty('--layer-h',LAYER_H+'px');
       liquid.style.backgroundColor=hex;
-      liquid.style.bottom=(layerPos*40)+'px';
+      liquid.style.bottom=(layerPos*LAYER_H)+'px';
       liquid.style.boxShadow='inset 0 3px 0 rgba(255,255,255,.3), 0 0 8px '+hex+'22';
       if(bottle.locked){liquid.style.opacity='0.35';liquid.style.filter='grayscale(.6)'}
       body.appendChild(liquid);
@@ -732,7 +774,7 @@ function animateLiquidPour(fromIdx,toIdx,count,colorIdx){
     setTimeout(()=>{
       const ripple=document.createElement('div');
       ripple.className='ripple';
-      ripple.style.top=(count*40-4)+'px';
+      ripple.style.top=(count*LAYER_H-4)+'px';
       ripple.style.background=hex;
       toEl.querySelector('.bottle-body').appendChild(ripple);
       setTimeout(()=>ripple.remove(),500);

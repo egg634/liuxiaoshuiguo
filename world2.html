@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>选关地图 世界二 - TRAVEL</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+
+body{
+  background:#1a2332;
+  overflow:hidden;
+  font-family:'Press Start 2P',monospace;
+  cursor:crosshair;
+  height:100vh;width:100vw;
+  image-rendering:pixelated;
+}
+
+.viewport-frame{
+  position:fixed;inset:0;z-index:300;pointer-events:none;
+  border-top:1px solid #3a2a1a;
+  border-bottom:1px solid #3a2a1a;
+}
+
+.frame-corner{
+  position:fixed;z-index:301;pointer-events:none;
+  width:5px;height:5px;
+  background:#9d7e73;
+  box-shadow:0 0 0 1px #6c5038;
+}
+.frame-corner.tl{top:1px;left:1px;clip-path:polygon(0 0,100% 0,100% 40%,40% 40%,40% 100%,0 100%)}
+.frame-corner.tr{top:1px;right:1px;clip-path:polygon(0 0,100% 0,100% 100%,60% 100%,60% 40%,0 40%)}
+.frame-corner.bl{bottom:1px;left:1px;clip-path:polygon(0 0,40% 0,40% 60%,100% 60%,100% 100%,0 100%)}
+.frame-corner.br{bottom:1px;right:1px;clip-path:polygon(100% 0,100% 100%,0 100%,0 60%,60% 60%,60% 0)}
+
+.world{
+  position:absolute;
+  width:1206px;height:958px;
+  left:0;top:0;
+  will-change:transform;
+  transform-origin:0 0;
+}
+
+.map-bg{
+  position:absolute;inset:0;
+  background:url('世界二地图.png') center/cover no-repeat;
+  image-rendering:pixelated;
+}
+
+.grid-overlay{
+  position:absolute;inset:0;
+  background-image:
+    linear-gradient(rgba(255,255,255,.015) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.015) 1px,transparent 1px);
+  background-size:32px 32px;
+  pointer-events:none;
+}
+
+.path-line{
+  position:absolute;inset:0;
+  pointer-events:none;
+  width:100%;height:100%;
+}
+.path-line path{
+  fill:none;
+  stroke:rgba(255,255,255,1);
+  stroke-width:3.5;
+  stroke-dasharray:7 5;
+  stroke-linecap:round;
+}
+
+.level-node{
+  position:absolute;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  cursor:pointer;
+  z-index:5;
+  transform:translate(-44px,-55px);
+  transition:filter .2s;
+}
+.level-node:hover{z-index:20;filter:brightness(1.25)}
+
+.node-ring{
+  position:absolute;width:88px;height:88px;top:0;left:0;
+  border:3px solid rgba(255,255,255,.2);
+  animation:ringPulse 2.5s ease-in-out infinite;
+  pointer-events:none;
+}
+.level-node:hover .node-ring{
+  border-color:rgba(255,213,79,.7);
+  box-shadow:0 0 30px rgba(255,213,79,.25),0 0 60px rgba(255,213,79,.08);
+}
+@keyframes ringPulse{
+  0%,100%{transform:scale(1);opacity:.5}
+  50%{transform:scale(1.3);opacity:1}
+}
+
+.node-base{
+  width:88px;height:88px;
+  position:relative;z-index:2;
+  display:flex;align-items:center;justify-content:center;
+}
+.node-base::before{
+  content:'';position:absolute;inset:4px;
+  background:rgba(0,0,0,.35);
+  clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
+}
+.node-base::after{
+  content:'';position:absolute;inset:8px;
+  border:2px solid rgba(255,255,255,.15);
+  clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
+}
+
+.node-icon{
+  width:64px;height:64px;position:relative;z-index:3;
+  display:flex;align-items:center;justify-content:center;
+}
+.node-icon .pixel-art{
+  display:inline-grid;gap:0;
+  image-rendering:pixelated;
+  clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
+  box-shadow:4px 4px 0 rgba(0,0,0,.3),0 0 0 3px rgba(255,255,255,.15);
+}
+
+.node-label{
+  margin-top:10px;
+  font-family:'Press Start 2P',monospace;
+  font-size:9px;
+  color:rgba(255,255,255,.6);
+  letter-spacing:4px;
+  text-align:center;
+  text-shadow:2px 2px 0 rgba(0,0,0,.6);
+  white-space:nowrap;
+  transition:color .2s;
+}
+.level-node:hover .node-label{color:#ffd54f}
+
+.node-stars{display:flex;gap:5px;margin-top:6px}
+.node-stars .star{
+  width:10px;height:10px;
+  background:#ffd54f;
+  clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);
+  box-shadow:0 0 6px rgba(255,213,79,.5);
+}
+.node-stars .star.empty{background:rgba(255,255,255,.15);box-shadow:none}
+
+.info-card{
+  position:fixed;pointer-events:none;z-index:100;
+  background:rgba(15,10,8,.94);
+  border:2px solid rgba(255,213,79,.3);
+  padding:16px 20px;
+  font-family:'Press Start 2P',monospace;
+  color:#fff;font-size:8px;letter-spacing:2px;line-height:2.2;
+  box-shadow:6px 6px 0 rgba(0,0,0,.5);
+  opacity:0;transition:opacity .15s;
+  max-width:220px;
+}
+.info-card.visible{opacity:1}
+.info-card::before{
+  content:'';position:absolute;inset:3px;
+  border:1px solid rgba(255,213,79,.1);pointer-events:none;
+}
+.info-card .info-title{font-size:12px;color:#ffd54f;margin-bottom:8px;letter-spacing:3px}
+.info-card .info-hint{margin-top:6px;color:rgba(255,255,255,.3);font-size:6px}
+
+.back-btn{
+  position:fixed;top:20px;left:20px;z-index:50;
+  display:inline-block;
+  background:rgba(0,0,0,.55);
+  border:2px solid rgba(255,255,255,.3);
+  color:rgba(255,255,255,.8);
+  padding:10px 18px;
+  font-family:'Press Start 2P',monospace;
+  font-size:9px;text-decoration:none;letter-spacing:2px;
+  box-shadow:4px 4px 0 rgba(0,0,0,.4);
+  transition:transform .1s,box-shadow .1s,background .15s;
+}
+.back-btn:hover{
+  background:rgba(0,0,0,.7);
+  border-color:rgba(255,255,255,.5);
+  transform:translate(-1px,-1px);
+  box-shadow:6px 6px 0 rgba(0,0,0,.45);
+}
+
+.zoom-indicator{
+  position:fixed;bottom:22px;left:20px;z-index:50;
+  font-family:'Press Start 2P',monospace;
+  font-size:8px;color:rgba(255,255,255,.3);
+  letter-spacing:2px;pointer-events:none;
+}
+
+.drag-hint{
+  position:fixed;bottom:22px;left:50%;transform:translateX(-50%);
+  z-index:50;
+  font-family:'Press Start 2P',monospace;
+  font-size:8px;color:rgba(255,255,255,.45);
+  letter-spacing:3px;pointer-events:none;
+  animation:hintBlink 2s ease-in-out infinite;
+  text-shadow:2px 2px 0 rgba(0,0,0,.5);
+}
+.drag-hint.fade{opacity:0;transition:opacity .5s}
+@keyframes hintBlink{0%,100%{opacity:.4}50%{opacity:.85}}
+
+.cursor-particle{
+  position:fixed;pointer-events:none;z-index:200;
+  image-rendering:pixelated;
+  animation:particleFade .6s ease-out forwards;
+}
+@keyframes particleFade{
+  0%{transform:translate(0,0)scale(1);opacity:.9}
+  100%{transform:translate(var(--dx),var(--dy))scale(0);opacity:0}
+}
+
+.env-particle{
+  position:absolute;pointer-events:none;
+  image-rendering:pixelated;
+  animation:floatUp 6s linear infinite;
+}
+@keyframes floatUp{
+  0%{transform:translateY(0)scale(1);opacity:0}
+  10%{opacity:.7}80%{opacity:.25}
+  100%{transform:translateY(-140px)scale(.2);opacity:0}
+}
+
+.burst-particle{
+  position:fixed;pointer-events:none;z-index:200;
+  image-rendering:pixelated;
+  animation:burstFly .8s ease-out forwards;
+}
+@keyframes burstFly{
+  0%{transform:translate(0,0)scale(1);opacity:1}
+  100%{transform:translate(var(--bx),var(--by))scale(0);opacity:0}
+}
+.screen-flash{
+  position:fixed;inset:0;z-index:300;background:#fff;
+  pointer-events:none;
+  animation:flashOut .5s ease-out forwards;
+}
+@keyframes flashOut{0%{opacity:.7}100%{opacity:0}}
+
+.minimap{
+  position:fixed;bottom:20px;right:20px;z-index:50;
+  width:140px;height:80px;
+  background:rgba(0,0,0,.6);
+  border:2px solid rgba(255,255,255,.15);
+  box-shadow:4px 4px 0 rgba(0,0,0,.4);
+  overflow:hidden;
+}
+.minimap-img{
+  position:absolute;inset:0;
+  background:url('世界二地图.png') center/cover no-repeat;
+  image-rendering:pixelated;
+}
+.minimap-dot{
+  position:absolute;width:4px;height:4px;
+  background:#ffd54f;
+  box-shadow:0 0 4px rgba(255,213,79,.5);
+}
+.minimap-view{
+  position:absolute;
+  border:1px solid rgba(255,213,79,.5);
+  background:rgba(255,213,79,.05);
+  pointer-events:none;
+}
+
+/* ── 像素装饰 ── */
+.pixel-deco{
+  position:absolute;pointer-events:none;z-index:3;
+  image-rendering:pixelated;
+  transform-origin:center center;
+}
+.pixel-deco .deco-art{
+  display:inline-grid;gap:0;
+  image-rendering:pixelated;
+}
+/* 云朵漂浮 */
+.deco-cloud{ animation: cloudDrift 8s ease-in-out infinite; }
+@keyframes cloudDrift{
+  0%,100%{transform:translateX(0)}
+  50%{transform:translateX(12px)}
+}
+/* 船只摇晃 */
+.deco-ship{ animation: shipBob 3s ease-in-out infinite; }
+@keyframes shipBob{
+  0%,100%{transform:rotate(-1deg)translateY(0)}
+  25%{transform:rotate(1deg)translateY(-2px)}
+  75%{transform:rotate(-1deg)translateY(1px)}
+}
+/* 鲸鱼浮沉 */
+.deco-whale{ animation: whaleFloat 6s ease-in-out infinite; }
+@keyframes whaleFloat{
+  0%,100%{transform:translateY(0)}
+  40%{transform:translateY(-8px)}
+  60%{transform:translateY(-8px)}
+}
+/* 鱼群游动 */
+.deco-fish{ animation: fishSwim 4s ease-in-out infinite; }
+@keyframes fishSwim{
+  0%,100%{transform:translateX(0)translateY(0)}
+  25%{transform:translateX(6px)translateY(-3px)}
+  50%{transform:translateX(0)translateY(-6px)}
+  75%{transform:translateX(-6px)translateY(-3px)}
+}
+/* 灯塔光晕 */
+.deco-lighthouse .deco-glow{
+  position:absolute;
+  animation: beaconGlow 2s ease-in-out infinite;
+}
+@keyframes beaconGlow{
+  0%,100%{opacity:.3;transform:scale(1)}
+  50%{opacity:.8;transform:scale(3)}
+}
+/* 波浪 */
+.deco-wave{ animation: waveRipple 2.5s ease-in-out infinite; }
+@keyframes waveRipple{
+  0%,100%{transform:translateX(0)}
+  50%{transform:translateX(8px)}
+}
+
+/* ── 手机端适配 ── */
+@media (max-width: 600px) {
+  .back-btn {
+    top: 12px; left: 10px;
+    padding: 8px 14px;
+    font-size: 7px;
+    box-shadow: 2px 2px 0 rgba(0,0,0,.4);
+  }
+  .drag-hint {
+    font-size: 6px;
+    bottom: 14px;
+    letter-spacing: 1px;
+  }
+  .zoom-indicator {
+    bottom: 14px; left: 10px;
+    font-size: 6px;
+  }
+  .info-card {
+    max-width: 180px;
+    padding: 12px 14px;
+    font-size: 7px;
+    box-shadow: 4px 4px 0 rgba(0,0,0,.5);
+  }
+  .info-card .info-title { font-size: 10px; letter-spacing: 2px; }
+  .info-card .info-hint { font-size: 5px; }
+  .minimap {
+    width: 100px; height: 60px;
+    bottom: 12px; right: 8px;
+  }
+  .node-label { font-size: 7px; letter-spacing: 2px; }
+  .node-stars { gap: 3px; }
+  .node-stars .star { width: 7px; height: 7px; }
+}
+</style>
+</head>
+<body>
+
+<div class="viewport-frame"></div>
+
+<div class="world" id="world">
+  <div class="map-bg"></div>
+  <div class="grid-overlay"></div>
+  <div id="decoContainer"></div>
+  <div id="levelContainer"></div>
+  <svg class="path-line" id="pathSvg"></svg>
+</div>
+
+<a href="index.html" class="back-btn">← 返回</a>
+<div class="drag-hint" id="dragHint">拖拽地图 · 滚轮缩放</div>
+<div class="zoom-indicator" id="zoomIndicator">ZOOM 100%</div>
+
+<div class="info-card" id="infoCard">
+  <div class="info-title" id="infoTitle"></div>
+  <div id="infoDesc"></div>
+  <div class="info-hint">点击进入关卡</div>
+</div>
+
+<div class="minimap" id="minimap">
+  <div class="minimap-img"></div>
+</div>
+
+<script>
+(function(){
+
+const MAP_W=1206,MAP_H=958,PX=4;
+
+// ═══════════════════════════════════
+// 世界二 — 7个关卡
+// ═══════════════════════════════════
+const levels=[
+  {id:'cherry',name:'樱 桃',en:'CHERRY',desc:'双生红宝·春之序曲',stars:1,
+   x:180,y:150,
+   colors:{bg:'#fce4ec',R:'#e91e63',G:'#4caf50',B:'#5d4037'},
+   data:['                ','                ','      GGGG      ','       BB       ','      RRRR      ','     RRRRRR     ','    RRR  RRR    ','    RRR  RRR    ','    RRRRRRRR    ','    RRRRRRRR    ','     RRRRRR     ','      RRRR      ','                ','                ','                ','                ']},
+  {id:'mango',name:'芒 果',en:'MANGO',desc:'热带金黄·夏日序章',stars:1,
+   x:650,y:120,
+   colors:{bg:'#fff3e0',Y:'#ff9800',O:'#e65100',G:'#4caf50'},
+   data:['                ','                ','                ','                ','      GGGG      ','       GG       ','     YYYYYY     ','    YYYYYYYY    ','    YYYYYYYY    ','    YYYYYOOY    ','     YYYYYY     ','      YYYY      ','                ','                ','                ','                ']},
+  {id:'peach',name:'蜜 桃',en:'PEACH',desc:'粉嫩多汁·桃源秘境',stars:2,
+   x:1060,y:180,
+   colors:{bg:'#fce4ec',P:'#f48fb1',R:'#e91e63',G:'#4caf50'},
+   data:['                ','                ','      GGGG      ','       GG       ','     PPPPPP     ','    PPPPPPPP    ','    PPPRRPPP    ','    PPPRRPPP    ','    PPPPPPPP    ','     PPPPPP     ','      PPPP      ','                ','                ','                ','                ','                ']},
+  {id:'orange',name:'橙 子',en:'ORANGE',desc:'维C炸弹·阳光果园',stars:2,
+   x:380,y:420,
+   colors:{bg:'#fff3e0',O:'#ff9800',R:'#f44336',G:'#4caf50'},
+   data:['                ','                ','      GGGG      ','       GG       ','     OOOOOO     ','    OOOOOOOO    ','    OOORROOO    ','    OOOOOOOO    ','    OOOOOOOO    ','     OOOOOO     ','      OOOO      ','                ','                ','                ','                ','                ']},
+  {id:'blueberry',name:'蓝 莓',en:'BLUEBERRY',desc:'星空浆果·秘境之蓝',stars:3,
+   x:200,y:770,
+   colors:{bg:'#e8eaf6',B:'#3f51b5',D:'#1a237e',P:'#7986cb'},
+   data:['                ','                ','                ','                ','                ','     BBBBBB     ','    BBBBBBBB    ','    BBDDBBDD    ','    BBBPPBBB    ','    BBBBBBBB    ','     BBBBBB     ','      BBBB      ','       GG       ','       GG       ','                ','                ']},
+  {id:'kiwi',name:'猕 猴 桃',en:'KIWI',desc:'毛绒绿宝·森林精华',stars:3,
+   x:920,y:520,
+   colors:{bg:'#e8f5e9',G:'#4caf50',B:'#5d4037',L:'#aed581'},
+   data:['                ','                ','                ','                ','     GGGGGG     ','    GGGGGGGG    ','    GGLGGLGG    ','    GLGGBGLG    ','    GGGGGGGG    ','     GGGGGG     ','      GGGG      ','                ','                ','                ','                ','                ']},
+  {id:'coconut',name:'椰 子',en:'COCONUT',desc:'海岛巨果·终极试炼',stars:3,
+   x:620,y:820,
+   colors:{bg:'#efebe9',B:'#4e342e',W:'#fafafa',D:'#3e2723'},
+   data:['                ','                ','                ','                ','                ','     DDDDDD     ','    DBBBBBDD    ','    BWBBBBWB    ','    DBBBBBDD    ','     DDDDDD     ','                ','                ','                ','                ','                ','                ']},
+];
+
+// ═══════════════════════════════════
+// DOM
+// ═══════════════════════════════════
+const world=document.getElementById('world');
+const levelContainer=document.getElementById('levelContainer');
+const infoCard=document.getElementById('infoCard');
+const infoTitle=document.getElementById('infoTitle');
+const infoDesc=document.getElementById('infoDesc');
+const dragHint=document.getElementById('dragHint');
+const zoomIndicator=document.getElementById('zoomIndicator');
+const pathSvg=document.getElementById('pathSvg');
+const minimap=document.getElementById('minimap');
+
+// ═══════════════════════════════════
+// SVG 路径
+// ═══════════════════════════════════
+function buildPathSVG(){
+  let html='';
+  for(let i=0;i<levels.length-1;i++){
+    const a=levels[i],b=levels[i+1];
+    const dx=b.x-a.x,dy=b.y-a.y;
+    const cx1=a.x+dx*0.3,cx2=a.x+dx*0.7;
+    html+=`<path d="M${a.x},${a.y-40} C${cx1},${a.y-90} ${cx2},${b.y-90} ${b.x},${b.y-40}" />`;
+  }
+  pathSvg.innerHTML=html;
+}
+buildPathSVG();
+
+// ═══════════════════════════════════
+// 渲染关卡节点
+// ═══════════════════════════════════
+function renderPixelArt(container,data,colors){
+  const rows=data.length,cols=data[0].length;
+  container.style.gridTemplateColumns='repeat('+cols+','+PX+'px)';
+  container.style.gridTemplateRows='repeat('+rows+','+PX+'px)';
+  for(let r=0;r<rows;r++){
+    for(let c=0;c<cols;c++){
+      const ch=data[r][c];
+      const el=document.createElement('div');
+      el.style.width=PX+'px';el.style.height=PX+'px';
+      el.style.backgroundColor=colors[ch]||colors.bg||'transparent';
+      container.appendChild(el);
+    }
+  }
+}
+
+levels.forEach((lv,index)=>{
+  const node=document.createElement('div');
+  node.className='level-node';
+  node.style.left=lv.x+'px';node.style.top=lv.y+'px';
+  node.style.animationDelay=(index*0.15)+'s';
+
+  const ring=document.createElement('div');
+  ring.className='node-ring';
+  ring.style.animationDelay=(index*0.4)+'s';
+  node.appendChild(ring);
+
+  const base=document.createElement('div');
+  base.className='node-base';
+  const icon=document.createElement('div');
+  icon.className='node-icon';
+  const art=document.createElement('div');
+  art.className='pixel-art';
+  icon.appendChild(art);
+  base.appendChild(icon);
+  node.appendChild(base);
+  renderPixelArt(art,lv.data,lv.colors);
+
+  const label=document.createElement('div');
+  label.className='node-label';
+  label.textContent=lv.en;
+  node.appendChild(label);
+
+  const starsDiv=document.createElement('div');
+  starsDiv.className='node-stars';
+  for(let s=0;s<6;s++){
+    const star=document.createElement('div');
+    star.className='star'+(s>=lv.stars?' empty':'');
+    starsDiv.appendChild(star);
+  }
+  node.appendChild(starsDiv);
+
+  node.addEventListener('mouseenter',()=>{
+    infoTitle.textContent=lv.name;
+    infoDesc.textContent=lv.desc;
+    infoCard.classList.add('visible');
+  });
+  node.addEventListener('mouseleave',()=>{infoCard.classList.remove('visible')});
+  node.addEventListener('click',(e)=>{
+    e.stopPropagation();e.preventDefault();
+    burstAndNavigate(lv,node,index);
+  });
+  levelContainer.appendChild(node);
+});
+
+// ═══════════════════════════════════
+// 像素装饰 — 蓝色水域区域
+// ═══════════════════════════════════
+const decoContainer=document.getElementById('decoContainer');
+const DPX=3; // decoration pixel size
+
+function renderDecoPixel(container,data,colors){
+  const rows=data.length,cols=data[0].length;
+  container.style.gridTemplateColumns='repeat('+cols+','+DPX+'px)';
+  container.style.gridTemplateRows='repeat('+rows+','+DPX+'px)';
+  for(let r=0;r<rows;r++){
+    for(let c=0;c<cols;c++){
+      const ch=data[r][c];
+      const el=document.createElement('div');
+      el.style.width=DPX+'px';el.style.height=DPX+'px';
+      el.style.backgroundColor=colors[ch]||'transparent';
+      container.appendChild(el);
+    }
+  }
+}
+
+function addDeco(x,y,cls,data,colors,extra){
+  const wrap=document.createElement('div');
+  wrap.className='pixel-deco '+cls;
+  wrap.style.left=x+'px';wrap.style.top=y+'px';
+  const art=document.createElement('div');
+  art.className='deco-art';
+  wrap.appendChild(art);
+  if(extra)wrap.appendChild(extra);
+  decoContainer.appendChild(wrap);
+  renderDecoPixel(art,data,colors);
+}
+
+// ── 云朵1 ──
+addDeco(90,40,'deco-cloud',[
+  '                    ',
+  '                    ',
+  '      WWWWWW        ',
+  '    WWWWWWWWWW      ',
+  '   WWWWWWWWWWWW     ',
+  '  WWWWWWWWWWWWWW    ',
+  '  WWWWWWWWWWWWWW    ',
+  '   WWWWWWWWWWWW     ',
+  '                    ',
+  '                    ',
+],{W:'rgba(255,255,255,.75)'});
+
+// ── 云朵2 ──
+addDeco(440,25,'deco-cloud',[
+  '                    ',
+  '                    ',
+  '     WWWWWWWW       ',
+  '   WWWWWWWWWWWW     ',
+  '  WWWWWWWWWWWWWW    ',
+  '  WWWWWWWWWWWWWW    ',
+  '   WWWWWWWWWWWW     ',
+  '                    ',
+  '                    ',
+],{W:'rgba(255,255,255,.7)'});
+
+// ── 云朵3 ──
+addDeco(850,55,'deco-cloud',[
+  '                    ',
+  '                    ',
+  '      WWWWWW        ',
+  '    WWWWWWWWWW      ',
+  '   WWWWWWWWWWWWW    ',
+  '   WWWWWWWWWWWWW    ',
+  '    WWWWWWWWWW      ',
+  '                    ',
+  '                    ',
+],{W:'rgba(255,255,255,.7)'});
+
+// ── 帆船1 ──
+addDeco(400,640,'deco-ship',[
+  '                ',
+  '                ',
+  '       WW       ',
+  '     WWWWWW     ',
+  '  BBBBBBBBBBBB  ',
+  '  BBBBBBBBBBBB  ',
+  '  BBBBBBBBBBBB  ',
+  '    BBBBBBBB    ',
+  '                ',
+  '                ',
+],{B:'#6d4c41',W:'#fafafa'});
+
+// ── 帆船2 ──
+addDeco(880,580,'deco-ship',[
+  '                ',
+  '                ',
+  '        WW      ',
+  '      WWWWWW    ',
+  '  BBBBBBBBBBBB  ',
+  '  BBBBBBBBBBBB  ',
+  '  BBBBBBBBBBBB  ',
+  '    BBBBBBBB    ',
+  '                ',
+  '                ',
+],{B:'#5d4037',W:'#fafafa'});
+
+// ── 鲸鱼 ──
+addDeco(700,720,'deco-whale',[
+  '                              ',
+  '                              ',
+  '                              ',
+  '          BBB                 ',
+  '        BBBBBBBBBB            ',
+  '      BBBBBBBBBBBBBBB         ',
+  '     BBBBBBBBBBBBBBBBBB       ',
+  '     BBBBBBBBBBBBBBBBBB       ',
+  '    BBBBBBBBBBBBBBBBBB        ',
+  '     BBBBBBWWBBBBBBB          ',
+  '        W  WW  BBBB           ',
+  '          WWW                 ',
+  '                              ',
+  '                              ',
+],{B:'#37474f',W:'#90caf9'});
+
+// ── 鱼群 (3条小鱼) ──
+for(let fi=0;fi<3;fi++){
+  addDeco(320+fi*55,680+fi*15,'deco-fish',[
+    '                ',
+    '                ',
+    '                ',
+    '                ',
+    '     OO         ',
+    '    OOOO O      ',
+    '    OOOOOOO     ',
+    '    OOOO O      ',
+    '     OO         ',
+    '                ',
+  ],{O:'#ff7043'});
+}
+
+// ── 鱼群2 ──
+for(let fi=0;fi<3;fi++){
+  addDeco(920+fi*45,620+fi*12,'deco-fish',[
+    '                ',
+    '                ',
+    '                ',
+    '                ',
+    '     YY         ',
+    '    YYYY Y      ',
+    '    YYYYYYY     ',
+    '    YYYY Y      ',
+    '     YY         ',
+    '                ',
+  ],{Y:'#ffd54f'});
+}
+
+// ── 灯塔 ──
+addDeco(1050,450,'deco-lighthouse',[
+  '        ',
+  '        ',
+  '   YY   ',
+  '   YY   ',
+  '  RRRR  ',
+  '  RWRR  ',
+  '  RRRR  ',
+  '  WWWW  ',
+  '  WWWW  ',
+  '  WWWW  ',
+  ' RRRRRR ',
+  ' RRRRRR ',
+  '        ',
+  '  GGGG  ',
+  '  GGGG  ',
+  '  GGGG  ',
+],{R:'#c62828',W:'#fafafa',Y:'#ffd54f',G:'#2e7d32'});
+
+// 灯塔光晕
+(function(){
+  const lh=decoContainer.lastChild;
+  const glow=document.createElement('div');
+  glow.className='deco-glow';
+  glow.style.cssText=`
+    width:30px;height:30px;background:radial-gradient(circle,rgba(255,213,79,.8) 0%,transparent 70%);
+    left:${18}px;top:${6*DPX}px;border-radius:50%;pointer-events:none;
+  `;
+  lh.appendChild(glow);
+})();
+
+// ── 波浪1 ──
+addDeco(150,680,'deco-wave',[
+  '                        ',
+  '                        ',
+  '                        ',
+  '   AA AA  AA AA  AA AA  ',
+  '  AAAA AAAA AAAA AAAA  ',
+  '                        ',
+  '                        ',
+],{A:'rgba(144,202,249,.45)'});
+
+// ── 波浪2 ──
+addDeco(750,750,'deco-wave',[
+  '                        ',
+  '                        ',
+  '                        ',
+  '   AA AA  AA AA  AA AA  ',
+  '  AAAA AAAA AAAA AAAA  ',
+  '                        ',
+  '                        ',
+],{A:'rgba(144,202,249,.4)'});
+
+// ── 波浪3 ──
+addDeco(450,850,'deco-wave',[
+  '                        ',
+  '                        ',
+  '                        ',
+  '   AA AA  AA AA  AA AA  ',
+  '  AAAA AAAA AAAA AAAA  ',
+  '                        ',
+  '                        ',
+],{A:'rgba(144,202,249,.35)'});
+
+// ── 小岛 ──
+addDeco(550,650,'',[
+  '                ',
+  '                ',
+  '      GGGG      ',
+  '     GGGGGG     ',
+  '    GGGGGGGG    ',
+  '    GGGGBGGG    ',
+  '    GGGGGGGG    ',
+  '   SSSSSSSSSS   ',
+  '   SSSSSSSSSS   ',
+  '  SSSSSSSSSSSS  ',
+  '  SSSSSSSSSSSS  ',
+  '                ',
+],{G:'#4caf50',B:'#5d4037',S:'#f9a825'});
+
+// ═══════════════════════════════════
+// 小地图
+// ═══════════════════════════════════
+levels.forEach(lv=>{
+  const dot=document.createElement('div');
+  dot.className='minimap-dot';
+  dot.style.left=(lv.x/MAP_W*140-2)+'px';
+  dot.style.top=(lv.y/MAP_H*80-2)+'px';
+  minimap.appendChild(dot);
+});
+const minimapView=document.createElement('div');
+minimapView.className='minimap-view';
+minimapView.id='minimapView';
+minimap.appendChild(minimapView);
+
+// ═══════════════════════════════════
+// 状态
+// ═══════════════════════════════════
+let worldX=0,worldY=0,zoom=1;
+const ZOOM_MIN=.5,ZOOM_MAX=3;
+let dragging=false,dragStartX,dragStartY,startWorldX,startWorldY;
+let hasInteracted=false;
+
+function clampWorld(){
+  const vw=window.innerWidth,vh=window.innerHeight;
+  const visW=vw/zoom,visH=vh/zoom;
+  // 宽度始终撑满，不露黑边
+  if(visW>=MAP_W){worldX=(vw-MAP_W*zoom)/2}
+  else{worldX=Math.max(vw-MAP_W*zoom,Math.min(0,worldX))}
+  // 上下可以露出背景
+  if(visH>=MAP_H){worldY=(vh-MAP_H*zoom)/2}
+  else{worldY=Math.max(vh-MAP_H*zoom,Math.min(0,worldY))}
+}
+
+function updateWorld(){
+  clampWorld();
+  world.style.transform='translate('+worldX+'px,'+worldY+'px) scale('+zoom+')';
+  const v=document.getElementById('minimapView');
+  if(v){
+    v.style.left=(-worldX/zoom/MAP_W*140)+'px';
+    v.style.top=(-worldY/zoom/MAP_H*80)+'px';
+    v.style.width=(window.innerWidth/zoom/MAP_W*140)+'px';
+    v.style.height=(window.innerHeight/zoom/MAP_H*80)+'px';
+  }
+}
+
+function onDragStart(e){
+  if(e.target.closest('.level-node'))return;
+  dragging=true;
+  dragStartX=e.clientX;dragStartY=e.clientY;
+  startWorldX=worldX;startWorldY=worldY;
+  if(!hasInteracted){hasInteracted=true;dragHint.classList.add('fade')}
+}
+function onDragMove(e){
+  if(!dragging)return;
+  worldX=startWorldX+(e.clientX-dragStartX);
+  worldY=startWorldY+(e.clientY-dragStartY);
+  updateWorld();
+}
+function onDragEnd(){dragging=false}
+
+world.addEventListener('mousedown',onDragStart);
+window.addEventListener('mousemove',(e)=>{
+  onDragMove(e);
+  if(infoCard.classList.contains('visible')){
+    infoCard.style.left=(e.clientX+22)+'px';
+    infoCard.style.top=(e.clientY-10)+'px';
+  }
+});
+window.addEventListener('mouseup',onDragEnd);
+world.addEventListener('touchstart',(e)=>{
+  if(e.target.closest('.level-node'))return;
+  if(e.touches.length===1){const t=e.touches[0];onDragStart({clientX:t.clientX,clientY:t.clientY})}
+});
+window.addEventListener('touchmove',(e)=>{
+  if(!dragging||e.touches.length!==1)return;
+  const t=e.touches[0];onDragMove({clientX:t.clientX,clientY:t.clientY});
+});
+window.addEventListener('touchend',onDragEnd);
+
+document.addEventListener('wheel',(e)=>{
+  e.preventDefault();
+  const oldZoom=zoom;
+  zoom=Math.max(ZOOM_MIN,Math.min(ZOOM_MAX,zoom-e.deltaY*0.001*zoom));
+  const mx=e.clientX,my=e.clientY;
+  const mapX=(mx-worldX)/oldZoom,mapY=(my-worldY)/oldZoom;
+  worldX=mx-mapX*zoom;worldY=my-mapY*zoom;
+  updateWorld();
+  zoomIndicator.textContent='ZOOM '+Math.round(zoom*100)+'%';
+  if(!hasInteracted){hasInteracted=true;dragHint.classList.add('fade')}
+},{passive:false});
+
+// 光标粒子
+let lastParticleTime=0;
+document.addEventListener('mousemove',(e)=>{
+  const now=Date.now();
+  if(now-lastParticleTime<30)return;
+  lastParticleTime=now;
+  const p=document.createElement('div');
+  p.className='cursor-particle';
+  const size=3+Math.random()*5;
+  const colorsA=['#ffd54f','#ff8a80','#80cbc4','#b39ddb','#fff9c4','#a5d6a7'];
+  const c=colorsA[Math.floor(Math.random()*colorsA.length)];
+  const angle=Math.random()*Math.PI*2,dist=15+Math.random()*30;
+  p.style.cssText=`width:${size}px;height:${size}px;background:${c};left:${e.clientX}px;top:${e.clientY}px;--dx:${Math.cos(angle)*dist}px;--dy:${Math.sin(angle)*dist}px;box-shadow:0 0 6px ${c};`;
+  document.body.appendChild(p);
+  setTimeout(()=>p.remove(),700);
+});
+
+// 环境粒子
+function spawnEnvParticle(){
+  const p=document.createElement('div');
+  p.className='env-particle';
+  const size=2+Math.random()*3;
+  const colorsB=['rgba(255,255,255,.4)','rgba(255,213,79,.3)','rgba(129,212,250,.3)'];
+  const c=colorsB[Math.floor(Math.random()*colorsB.length)];
+  const x=Math.random()*MAP_W,y=Math.random()*MAP_H;
+  const dur=4+Math.random()*8;
+  p.style.cssText=`width:${size}px;height:${size}px;background:${c};left:${x}px;top:${y}px;animation-duration:${dur}s;animation-delay:${Math.random()*5}s;box-shadow:0 0 ${size*2}px ${c};`;
+  world.appendChild(p);
+  setTimeout(()=>p.remove(),(dur+5)*1000);
+}
+setInterval(spawnEnvParticle,600);
+for(let i=0;i<25;i++)setTimeout(spawnEnvParticle,i*200);
+
+// 爆发+导航
+function burstAndNavigate(lv,node,levelIndex){
+  const rect=node.querySelector('.node-icon').getBoundingClientRect();
+  const cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
+  const colorKeys=Object.keys(lv.colors).filter(k=>k!=='bg');
+  for(let i=0;i<50;i++){
+    const p=document.createElement('div');
+    p.className='burst-particle';
+    const size=4+Math.random()*8;
+    const c=lv.colors[colorKeys[Math.floor(Math.random()*colorKeys.length)]];
+    const angle=Math.random()*Math.PI*2,dist=60+Math.random()*160;
+    p.style.cssText=`width:${size}px;height:${size}px;background:${c};left:${cx}px;top:${cy}px;--bx:${Math.cos(angle)*dist}px;--by:${Math.sin(angle)*dist}px;box-shadow:0 0 10px ${c},0 0 20px ${c};`;
+    document.body.appendChild(p);
+    setTimeout(()=>p.remove(),900);
+  }
+  const flash=document.createElement('div');
+  flash.className='screen-flash';
+  document.body.appendChild(flash);
+  setTimeout(()=>flash.remove(),600);
+  setTimeout(()=>{window.location.href='linia.html?level='+(levelIndex+1)+'&ref=world2'},400);
+}
+
+// 键盘
+window.addEventListener('keydown',(e)=>{
+  const step=60/zoom;
+  switch(e.key){
+    case 'ArrowUp':worldY+=step;break;
+    case 'ArrowDown':worldY-=step;break;
+    case 'ArrowLeft':worldX+=step;break;
+    case 'ArrowRight':worldX-=step;break;
+    default:return;
+  }
+  updateWorld();
+  if(!hasInteracted){hasInteracted=true;dragHint.classList.add('fade')}
+});
+
+window.addEventListener('resize',updateWorld);
+
+// 初始：宽度撑满，不留左右黑边
+zoom=window.innerWidth/MAP_W;
+worldX=0;
+worldY=(window.innerHeight-MAP_H*zoom)/2;
+updateWorld();
+zoomIndicator.textContent='ZOOM '+Math.round(zoom*100)+'%';
+
+})();
+</script>
+</body>
+</html>
