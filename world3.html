@@ -1,0 +1,1553 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>选关地图 世界三 - APPLE DUNGEON</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+
+body{
+  background:#0d0608;
+  overflow:hidden;
+  font-family:'Press Start 2P',monospace;
+  cursor:crosshair;
+  height:100vh;width:100vw;
+  image-rendering:pixelated;
+}
+
+.viewport-frame{
+  position:fixed;inset:0;z-index:300;pointer-events:none;
+  border-top:1px solid #2a1a1a;
+  border-bottom:1px solid #2a1a1a;
+}
+
+.world{
+  position:absolute;
+  width:1206px;height:958px;
+  left:0;top:0;
+  will-change:transform;
+  transform-origin:0 0;
+}
+
+/* ── 地牢背景 (CSS生成,无需外部图片) ── */
+.map-bg{
+  position:absolute;inset:0;
+  background:
+    radial-gradient(ellipse at 20% 30%, rgba(128,40,30,.18) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 70%, rgba(180,60,30,.12) 0%, transparent 55%),
+    radial-gradient(ellipse at 50% 50%, rgba(70,30,40,.5) 0%, transparent 70%),
+    linear-gradient(180deg,#1a0f12 0%,#2a1418 40%,#1a0a10 100%);
+}
+.map-bg::before{
+  content:'';position:absolute;inset:0;
+  background-image:
+    radial-gradient(circle at 12% 22%, rgba(255,140,80,.06) 0%, transparent 8%),
+    radial-gradient(circle at 88% 78%, rgba(255,90,90,.05) 0%, transparent 10%),
+    radial-gradient(circle at 35% 80%, rgba(255,170,60,.04) 0%, transparent 9%);
+}
+.map-bg::after{
+  content:'';position:absolute;inset:0;
+  background-image:
+    repeating-linear-gradient(0deg, transparent 0 38px, rgba(0,0,0,.18) 38px 40px),
+    repeating-linear-gradient(90deg, transparent 0 38px, rgba(0,0,0,.18) 38px 40px);
+  opacity:.35;
+  mix-blend-mode:multiply;
+}
+
+.grid-overlay{
+  position:absolute;inset:0;
+  background-image:
+    linear-gradient(rgba(255,255,255,.012) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.012) 1px,transparent 1px);
+  background-size:32px 32px;
+  pointer-events:none;
+}
+
+/* ── 走廊 SVG ── */
+.corridor-svg{
+  position:absolute;inset:0;
+  width:100%;height:100%;
+  pointer-events:none;
+  z-index:2;
+}
+.corridor-base{
+  fill:none;
+  stroke:#3a2418;
+  stroke-width:18;
+  stroke-linecap:square;
+  stroke-linejoin:miter;
+}
+.corridor-fill{
+  fill:none;
+  stroke:#5a3826;
+  stroke-width:12;
+  stroke-linecap:square;
+  stroke-linejoin:miter;
+}
+.corridor-light{
+  fill:none;
+  stroke:rgba(255,200,120,.18);
+  stroke-width:2;
+  stroke-dasharray:4 6;
+  stroke-linecap:round;
+  animation:corridorFlow 4s linear infinite;
+}
+@keyframes corridorFlow{
+  to{stroke-dashoffset:-40}
+}
+
+/* ── 房间节点 ── */
+.room-node{
+  position:absolute;
+  display:flex;flex-direction:column;align-items:center;
+  cursor:pointer;
+  z-index:5;
+  transform:translate(-75px,-55px);
+  transition:filter .2s,transform .15s;
+}
+.room-node:hover{z-index:20;filter:brightness(1.2)}
+.room-node:hover .room-tile{transform:translateY(-3px)}
+
+.room-tile{
+  position:relative;
+  width:150px;height:110px;
+  transition:transform .2s;
+}
+.room-tile::before{
+  content:'';position:absolute;inset:0;
+  background:#1a0d10;
+  border:3px solid #4a2820;
+  box-shadow:
+    inset 0 0 0 2px rgba(0,0,0,.5),
+    4px 4px 0 rgba(0,0,0,.55);
+}
+.room-tile::after{
+  content:'';position:absolute;inset:6px;
+  background:repeating-linear-gradient(
+    45deg,
+    rgba(255,255,255,.02) 0 2px,
+    transparent 2px 6px
+  );
+  pointer-events:none;
+}
+
+/* 房间内部 — 完整覆盖的瓦片背景 (22x14) */
+.room-floor{
+  position:absolute;inset:6px;
+  display:grid;
+  gap:0;
+  background:#0d0608;
+  image-rendering:pixelated;
+}
+.floor-tile{width:100%;height:100%}
+
+/* 房间标识(图标位于中心) */
+.room-icon{
+  position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  z-index:3;
+  width:56px;height:56px;
+  display:flex;align-items:center;justify-content:center;
+  pointer-events:none;
+}
+.room-icon .pixel-art{
+  display:inline-grid;gap:0;
+  image-rendering:pixelated;
+  filter:drop-shadow(2px 2px 0 rgba(0,0,0,.6));
+}
+
+/* 房间四周的门 */
+.room-door{
+  position:absolute;
+  background:#2a1010;
+  box-shadow:inset 0 0 0 2px rgba(255,140,90,.25);
+  z-index:4;
+}
+.room-door.top   {top:-3px;left:50%;transform:translateX(-50%);width:24px;height:6px}
+.room-door.bottom{bottom:-3px;left:50%;transform:translateX(-50%);width:24px;height:6px}
+.room-door.left  {left:-3px;top:50%;transform:translateY(-50%);width:6px;height:24px}
+.room-door.right {right:-3px;top:50%;transform:translateY(-50%);width:6px;height:24px}
+
+/* 房间标签 */
+.room-label{
+  position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);
+  font-family:'Press Start 2P',monospace;
+  font-size:8px;
+  color:rgba(255,210,140,.7);
+  letter-spacing:3px;
+  text-shadow:2px 2px 0 rgba(0,0,0,.7);
+  white-space:nowrap;
+}
+.room-node:hover .room-label{color:#ffd54f}
+
+/* 房间类型标签 (顶部小标签) */
+.room-type-tag{
+  position:absolute;top:-14px;left:50%;transform:translateX(-50%);
+  font-family:'Press Start 2P',monospace;
+  font-size:6px;
+  letter-spacing:2px;
+  padding:2px 6px;
+  background:rgba(0,0,0,.7);
+  color:rgba(255,255,255,.6);
+  white-space:nowrap;
+}
+.room-type-tag.battle  {color:#ff8a80;border:1px solid rgba(255,138,128,.4)}
+.room-type-tag.shop    {color:#ffd54f;border:1px solid rgba(255,213,79,.4)}
+.room-type-tag.shrine  {color:#ce93d8;border:1px solid rgba(206,147,216,.4)}
+.room-type-tag.treasure{color:#ffe082;border:1px solid rgba(255,224,130,.4)}
+.room-type-tag.hidden  {color:rgba(180,180,200,.5);border:1px solid rgba(180,180,200,.25)}
+.room-type-tag.elite   {color:#ff7043;border:1px solid rgba(255,112,67,.4)}
+.room-type-tag.boss    {color:#ff5252;border:1px solid rgba(255,82,82,.5);
+  animation:bossTagBlink 1.4s ease-in-out infinite}
+.room-type-tag.start   {color:#81c784;border:1px solid rgba(129,199,132,.4)}
+@keyframes bossTagBlink{
+  0%,100%{box-shadow:0 0 0 rgba(255,82,82,0)}
+  50%{box-shadow:0 0 12px rgba(255,82,82,.5)}
+}
+
+/* 不同类型房间的边框/光晕 */
+.room-tile.type-battle::before  {border-color:#7a3030;background:#1d0a0c}
+.room-tile.type-shop::before    {border-color:#7a5a20;background:#1d1408}
+.room-tile.type-shrine::before  {border-color:#5a3878;background:#150a1d}
+.room-tile.type-treasure::before{border-color:#8a6a20;background:#1d1606}
+.room-tile.type-hidden::before  {border-color:#3a3a4a;background:#0c0c14;
+  border-style:dashed;opacity:.7}
+.room-tile.type-elite::before   {border-color:#8a4520;background:#1d0e06}
+.room-tile.type-boss::before    {border-color:#a83030;background:#220606;
+  box-shadow:inset 0 0 0 2px rgba(0,0,0,.5),4px 4px 0 rgba(0,0,0,.55),0 0 22px rgba(255,80,80,.35)}
+.room-tile.type-start::before   {border-color:#3a7a3a;background:#0a1d0c}
+
+.room-node.locked{filter:grayscale(.7) brightness(.55)}
+.room-node.locked .room-icon{opacity:.35}
+
+/* BOSS 房特殊脉动 */
+.room-tile.type-boss{animation:bossPulse 2s ease-in-out infinite}
+@keyframes bossPulse{
+  0%,100%{filter:drop-shadow(0 0 0 rgba(255,80,80,0))}
+  50%{filter:drop-shadow(0 0 14px rgba(255,80,80,.55))}
+}
+
+/* 房间星级 */
+.room-stars{
+  position:absolute;top:6px;right:6px;
+  display:flex;gap:2px;
+  z-index:5;
+}
+.room-stars .star{
+  width:7px;height:7px;
+  background:#ffd54f;
+  clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);
+  filter:drop-shadow(1px 1px 0 rgba(0,0,0,.6));
+}
+.room-stars .star.empty{background:rgba(255,255,255,.18)}
+
+/* ── 信息卡片 ── */
+.info-card{
+  position:fixed;pointer-events:none;z-index:100;
+  background:rgba(15,5,8,.95);
+  border:2px solid rgba(255,140,90,.4);
+  padding:14px 18px;
+  font-family:'Press Start 2P',monospace;
+  color:#fff;font-size:8px;letter-spacing:2px;line-height:2;
+  box-shadow:6px 6px 0 rgba(0,0,0,.6);
+  opacity:0;transition:opacity .15s;
+  max-width:230px;
+}
+.info-card.visible{opacity:1}
+.info-card::before{
+  content:'';position:absolute;inset:3px;
+  border:1px solid rgba(255,140,90,.15);pointer-events:none;
+}
+.info-card .info-title{font-size:11px;color:#ffd54f;margin-bottom:6px;letter-spacing:3px}
+.info-card .info-type{font-size:6px;color:rgba(255,200,120,.55);margin-bottom:8px;letter-spacing:2px}
+.info-card .info-hint{margin-top:8px;color:rgba(255,255,255,.3);font-size:6px}
+
+/* ── 按钮/HUD ── */
+.back-btn{
+  position:fixed;top:20px;left:20px;z-index:50;
+  display:inline-block;
+  background:rgba(20,5,8,.7);
+  border:2px solid rgba(255,140,90,.35);
+  color:rgba(255,210,170,.85);
+  padding:10px 18px;
+  font-family:'Press Start 2P',monospace;
+  font-size:9px;text-decoration:none;letter-spacing:2px;
+  box-shadow:4px 4px 0 rgba(0,0,0,.5);
+  transition:transform .1s,box-shadow .1s,background .15s;
+}
+.back-btn:hover{
+  background:rgba(40,12,16,.85);
+  border-color:rgba(255,170,110,.6);
+  transform:translate(-1px,-1px);
+  box-shadow:6px 6px 0 rgba(0,0,0,.55);
+}
+.zoom-indicator{
+  position:fixed;bottom:22px;left:20px;z-index:50;
+  font-family:'Press Start 2P',monospace;
+  font-size:8px;color:rgba(255,200,160,.35);
+  letter-spacing:2px;pointer-events:none;
+}
+.drag-hint{
+  position:fixed;bottom:22px;left:50%;transform:translateX(-50%);
+  z-index:50;
+  font-family:'Press Start 2P',monospace;
+  font-size:8px;color:rgba(255,200,160,.5);
+  letter-spacing:3px;pointer-events:none;
+  animation:hintBlink 2s ease-in-out infinite;
+  text-shadow:2px 2px 0 rgba(0,0,0,.6);
+}
+.drag-hint.fade{opacity:0;transition:opacity .5s}
+@keyframes hintBlink{0%,100%{opacity:.4}50%{opacity:.85}}
+
+/* ── 粒子 ── */
+.cursor-particle{
+  position:fixed;pointer-events:none;z-index:200;
+  image-rendering:pixelated;
+  animation:particleFade .6s ease-out forwards;
+}
+@keyframes particleFade{
+  0%{transform:translate(0,0)scale(1);opacity:.9}
+  100%{transform:translate(var(--dx),var(--dy))scale(0);opacity:0}
+}
+.env-particle{
+  position:absolute;pointer-events:none;
+  image-rendering:pixelated;
+  animation:floatUp 8s linear infinite;
+}
+@keyframes floatUp{
+  0%{transform:translateY(0)scale(1);opacity:0}
+  10%{opacity:.7}80%{opacity:.25}
+  100%{transform:translateY(-180px)scale(.2);opacity:0}
+}
+.burst-particle{
+  position:fixed;pointer-events:none;z-index:200;
+  image-rendering:pixelated;
+  animation:burstFly .9s ease-out forwards;
+}
+@keyframes burstFly{
+  0%{transform:translate(0,0)scale(1);opacity:1}
+  100%{transform:translate(var(--bx),var(--by))scale(0);opacity:0}
+}
+.screen-flash{
+  position:fixed;inset:0;z-index:300;background:#ff5252;
+  pointer-events:none;mix-blend-mode:screen;
+  animation:flashOut .5s ease-out forwards;
+}
+@keyframes flashOut{0%{opacity:.55}100%{opacity:0}}
+
+/* ── 小地图 ── */
+.minimap{
+  position:fixed;bottom:20px;right:20px;z-index:50;
+  width:140px;height:80px;
+  background:rgba(10,4,6,.85);
+  border:2px solid rgba(255,140,90,.3);
+  box-shadow:4px 4px 0 rgba(0,0,0,.5);
+  overflow:hidden;
+}
+.minimap-bg{
+  position:absolute;inset:0;
+  background:
+    radial-gradient(ellipse at center,rgba(120,40,30,.4),transparent 70%),
+    #1a0c10;
+}
+.minimap-room{
+  position:absolute;width:8px;height:6px;
+  background:#7a3a2a;
+  border:1px solid #1a0608;
+}
+.minimap-room.boss{background:#ff5252;box-shadow:0 0 4px rgba(255,82,82,.6)}
+.minimap-room.start{background:#81c784}
+.minimap-room.shop{background:#ffd54f}
+.minimap-room.shrine{background:#ce93d8}
+.minimap-room.treasure{background:#ffe082}
+.minimap-room.hidden{background:rgba(180,180,200,.4)}
+.minimap-room.elite{background:#ff7043}
+.minimap-corridor{
+  position:absolute;background:rgba(120,80,60,.5);
+}
+.minimap-view{
+  position:absolute;
+  border:1px solid rgba(255,213,79,.7);
+  background:rgba(255,213,79,.06);
+  pointer-events:none;
+}
+
+/* ── 像素装饰 ── */
+.pixel-deco{
+  position:absolute;pointer-events:none;z-index:1;
+  image-rendering:pixelated;
+}
+.pixel-deco .deco-art{display:inline-grid;gap:0;image-rendering:pixelated}
+
+/* 火把闪烁 */
+.deco-torch .deco-flame{
+  position:absolute;width:14px;height:14px;
+  background:radial-gradient(circle,rgba(255,180,80,.85) 0%,transparent 70%);
+  animation:torchFlicker .35s ease-in-out infinite alternate;
+  pointer-events:none;
+}
+@keyframes torchFlicker{
+  0%{opacity:.6;transform:scale(.85) translateY(0)}
+  100%{opacity:1;transform:scale(1.15) translateY(-1px)}
+}
+
+/* 蝙蝠飞舞 */
+.deco-bat{animation:batFly 5s ease-in-out infinite}
+@keyframes batFly{
+  0%,100%{transform:translateX(0) translateY(0)}
+  25%{transform:translateX(20px) translateY(-8px)}
+  50%{transform:translateX(34px) translateY(0)}
+  75%{transform:translateX(20px) translateY(6px)}
+}
+
+/* 蜘蛛网摇晃 */
+.deco-web{animation:webSway 3s ease-in-out infinite}
+@keyframes webSway{
+  0%,100%{transform:rotate(-1.5deg)}
+  50%{transform:rotate(1.5deg)}
+}
+
+/* 骷髅头摇头 */
+.deco-skull{animation:skullBob 2.4s ease-in-out infinite}
+@keyframes skullBob{
+  0%,100%{transform:rotate(-3deg)}
+  50%{transform:rotate(3deg)}
+}
+
+/* 苹果落地反弹(章节主题) */
+.deco-apple{animation:appleBounce 2.8s ease-in-out infinite}
+@keyframes appleBounce{
+  0%,100%{transform:translateY(0) rotate(-2deg)}
+  50%{transform:translateY(-6px) rotate(2deg)}
+}
+
+/* ── 手机端适配 ── */
+@media (max-width: 600px) {
+  .back-btn{top:12px;left:10px;padding:8px 14px;font-size:7px;
+    box-shadow:2px 2px 0 rgba(0,0,0,.5)}
+  .drag-hint{font-size:6px;bottom:14px;letter-spacing:1px}
+  .zoom-indicator{bottom:14px;left:10px;font-size:6px}
+  .info-card{max-width:180px;padding:11px 13px;font-size:7px;
+    box-shadow:4px 4px 0 rgba(0,0,0,.6)}
+  .info-card .info-title{font-size:9px;letter-spacing:2px}
+  .info-card .info-type,.info-card .info-hint{font-size:5px}
+  .minimap{width:100px;height:60px;bottom:12px;right:8px}
+  .room-label{font-size:6px;letter-spacing:1px;bottom:-18px}
+  .room-type-tag{font-size:5px;letter-spacing:1px;top:-12px;padding:1px 4px}
+  .room-stars .star{width:5px;height:5px}
+}
+
+/* ─── 角色选择遮罩 ─── */
+.char-select{
+  position:fixed;inset:0;z-index:9999;
+  background:radial-gradient(ellipse at center, #1a0d1a 0%, #050208 80%);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-family:'Press Start 2P', monospace;
+  animation:fadeIn .4s ease;
+}
+.char-select.hidden{display:none;}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.char-title{
+  font-size:24px;color:#ffd54f;letter-spacing:4px;
+  text-shadow:0 0 16px #ff6f00, 0 4px 0 #1a0d10;
+  margin-bottom:8px;
+}
+.char-sub{
+  font-size:9px;color:#9e7a4a;letter-spacing:6px;
+  margin-bottom:36px;
+}
+.char-grid{
+  display:grid;grid-template-columns:repeat(4, 180px);gap:24px;
+  margin-bottom:32px;
+}
+.char-card{
+  background:linear-gradient(180deg, #2a1a18 0%, #150a0d 100%);
+  border:3px solid #4a2820;border-radius:6px;
+  padding:14px 10px;cursor:pointer;
+  transition:transform .18s, border-color .18s, box-shadow .18s;
+  text-align:center;
+  position:relative;
+}
+.char-card:hover{
+  transform:translateY(-6px);
+  border-color:#ffd54f;
+  box-shadow:0 8px 32px rgba(255,213,79,.35), inset 0 0 24px rgba(255,213,79,.1);
+}
+.char-card.selected{
+  border-color:#ff6f00;
+  box-shadow:0 0 0 3px #ffd54f, 0 0 32px rgba(255,111,0,.6), inset 0 0 24px rgba(255,111,0,.2);
+  transform:translateY(-6px);
+}
+.char-card.selected::before{
+  content:'✓';position:absolute;top:8px;right:8px;
+  width:24px;height:24px;background:#ff6f00;color:#fff;
+  border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:14px;
+}
+.char-card img{
+  width:140px;height:160px;object-fit:cover;
+  image-rendering:pixelated;
+  border-radius:4px;
+  background:#0a0508;
+  display:block;margin:0 auto 10px;
+}
+.char-name{font-size:13px;color:#ffd54f;margin-bottom:4px;letter-spacing:2px;}
+.char-tag{font-size:7px;color:#9e7a4a;letter-spacing:3px;}
+.char-confirm{
+  font-family:'Press Start 2P', monospace;
+  font-size:14px;letter-spacing:3px;
+  background:linear-gradient(180deg, #ff6f00 0%, #c43e00 100%);
+  color:#fff;border:3px solid #ffd54f;border-radius:4px;
+  padding:14px 36px;cursor:pointer;
+  text-shadow:0 2px 0 #4a1a00;
+  box-shadow:0 4px 0 #4a1a00, 0 8px 24px rgba(255,111,0,.4);
+  transition:transform .12s, box-shadow .12s;
+}
+.char-confirm:hover:not(:disabled){
+  transform:translateY(-2px);
+  box-shadow:0 6px 0 #4a1a00, 0 12px 32px rgba(255,111,0,.6);
+}
+.char-confirm:active:not(:disabled){
+  transform:translateY(2px);
+  box-shadow:0 2px 0 #4a1a00, 0 4px 12px rgba(255,111,0,.4);
+}
+.char-confirm:disabled{
+  opacity:.4;cursor:not-allowed;
+  background:linear-gradient(180deg, #444 0%, #222 100%);
+  border-color:#666;box-shadow:0 4px 0 #111;
+}
+.char-controls{
+  margin-top:24px;
+  font-family:'Press Start 2P', monospace;
+  font-size:8px;color:rgba(255,200,160,.6);
+  letter-spacing:2px;line-height:2.4;
+  text-align:center;max-width:600px;
+}
+.char-controls span{
+  color:#ffd54f;background:rgba(255,213,79,.12);
+  padding:2px 6px;border:1px solid rgba(255,213,79,.3);border-radius:3px;
+}
+.change-char-btn{
+  position:fixed;top:16px;right:16px;z-index:100;
+  font-family:'Press Start 2P', monospace;
+  font-size:9px;letter-spacing:2px;
+  background:rgba(20,10,10,.85);color:#ffd54f;
+  border:2px solid #4a2820;border-radius:4px;
+  padding:8px 14px;cursor:pointer;
+  transition:border-color .15s, color .15s;
+}
+.change-char-btn:hover{border-color:#ffd54f;color:#fff;}
+@media (max-width:850px){
+  .char-grid{grid-template-columns:repeat(2, 160px);}
+  .char-title{font-size:18px;}
+}
+</style>
+</head>
+<body>
+
+<!-- 角色选择遮罩 -->
+<div class="char-select" id="charSelect">
+  <div class="char-title">选择你的英雄</div>
+  <div class="char-sub">CHOOSE YOUR HERO · WORLD 3</div>
+  <div class="char-grid">
+    <div class="char-card" data-char="sweet">
+      <img src="chars/sweet.png" alt="甜妹">
+      <div class="char-name">甜 妹</div>
+      <div class="char-tag">SWEET</div>
+    </div>
+    <div class="char-card" data-char="scholar">
+      <img src="chars/scholar.png" alt="古风小生">
+      <div class="char-name">古风小生</div>
+      <div class="char-tag">SCHOLAR</div>
+    </div>
+    <div class="char-card" data-char="knight">
+      <img src="chars/knight.png" alt="侠客">
+      <div class="char-name">侠 客</div>
+      <div class="char-tag">KNIGHT</div>
+    </div>
+    <div class="char-card" data-char="master">
+      <img src="chars/master.png" alt="先生">
+      <div class="char-name">先 生</div>
+      <div class="char-tag">MASTER</div>
+    </div>
+  </div>
+  <button class="char-confirm" id="charConfirm" disabled>确认进入</button>
+  <div class="char-controls">
+    <span>W A S D</span> 移动 · <span>鼠标</span> 瞄准 · <span>左键/J</span> 攻击 · <span>SPACE</span> 闪避 · <span>Q</span> 技能 · <span>E</span> 交互
+  </div>
+</div>
+
+<!-- 切换角色按钮 -->
+<button class="change-char-btn" id="changeCharBtn">换角色</button>
+
+<div class="viewport-frame"></div>
+<div class="world" id="world">
+  <div class="map-bg"></div>
+  <div class="grid-overlay"></div>
+  <svg class="corridor-svg" id="corridorSvg" viewBox="0 0 1206 958"></svg>
+  <div id="decoContainer"></div>
+  <div id="roomContainer"></div>
+</div>
+
+<a href="index.html" class="back-btn">← 返回</a>
+<div class="drag-hint" id="dragHint">拖拽地图 · 滚轮缩放 · 点击房间</div>
+<div class="zoom-indicator" id="zoomIndicator">ZOOM 100%</div>
+
+<div class="info-card" id="infoCard">
+  <div class="info-title" id="infoTitle"></div>
+  <div class="info-type" id="infoType"></div>
+  <div id="infoDesc"></div>
+  <div class="info-hint">点击进入房间</div>
+</div>
+
+<div class="minimap" id="minimap"></div>
+
+<script>
+(function(){
+
+// ═══════════════════════════════════
+// 角色选择
+// ═══════════════════════════════════
+const CHAR_KEY='liuxiaoshuiguo_selected_char';
+const VALID_CHARS=['sweet','scholar','knight','master'];
+const overlay=document.getElementById('charSelect');
+const confirmBtn=document.getElementById('charConfirm');
+const changeBtn=document.getElementById('changeCharBtn');
+let pendingChar=null;
+
+function openCharSelect(){
+  pendingChar=localStorage.getItem(CHAR_KEY);
+  document.querySelectorAll('.char-card').forEach(c=>{
+    c.classList.toggle('selected', c.dataset.char===pendingChar);
+  });
+  confirmBtn.disabled=!pendingChar;
+  overlay.classList.remove('hidden');
+}
+function closeCharSelect(){overlay.classList.add('hidden');}
+
+document.querySelectorAll('.char-card').forEach(card=>{
+  card.addEventListener('click',()=>{
+    pendingChar=card.dataset.char;
+    document.querySelectorAll('.char-card').forEach(c=>c.classList.toggle('selected', c===card));
+    confirmBtn.disabled=false;
+  });
+});
+confirmBtn.addEventListener('click',()=>{
+  if(!pendingChar)return;
+  localStorage.setItem(CHAR_KEY, pendingChar);
+  closeCharSelect();
+});
+changeBtn.addEventListener('click', openCharSelect);
+
+// 启动时:已选择则隐藏遮罩,未选择则显示
+// 每次进入都显示角色选择
+openCharSelect();
+
+const MAP_W=1206, MAP_H=958, PX=4, ROOM_W=150, ROOM_H=110;
+
+// ═══════════════════════════════════
+// 世界三 — 苹果地牢 · 9 个房间 (元气骑士式房间网格)
+// 类型: start | battle | elite | shop | shrine | treasure | hidden | boss
+// 坐标按网格排布,通过 corridors 连接
+// ═══════════════════════════════════
+const rooms=[
+  // ── r0 入口·骑士营地 ──
+  {id:'r0',type:'start',name:'入 口',en:'GATE',desc:'地牢的入口·骑士在此扎营·火堆与补给箱',
+   x:160,y:480,stars:0,
+   floor:{data:[
+     '......................',
+     '.,..gggggg......,,....',
+     '....gWWWWg......,,....',
+     '....gWWWWg............',
+     '......................',
+     '.......BBBBBB.........',
+     '.......BFYYFB.........',
+     '.......BFYRYB.........',
+     '.......BFYYFB.........',
+     '.......BBBBBB.........',
+     '......................',
+     '....cccc......cccc....',
+     '....CCCC......CCCC....',
+     '......................'
+   ],colors:{'.':'rgba(110,80,60,.5)',',':'rgba(60,42,30,.7)',
+     g:'#388e3c',W:'#fafafa',B:'#5d4037',F:'#ff6f00',Y:'#ffc107',R:'#ff3d00',
+     c:'#a1887f',C:'#5d4037'}}},
+
+  // ── r1 前厅·苔藓战斗 ──
+  {id:'r1',type:'battle',name:'前 厅',en:'FOYER',desc:'地砖湿冷·两群史莱姆潜伏·一汪积水',
+   x:340,y:480,stars:1,
+   floor:{data:[
+     '......................',
+     '......................',
+     '......................',
+     '.....SSSS......SSSS...',
+     '....SBSBSS....SBSBSS..',
+     '....SSSSSS....SSSSSS..',
+     '.....SSSS......SSSS...',
+     '......................',
+     '............,wwww,....',
+     '...........,wwwwww,...',
+     '...........,wwwwww,...',
+     '............,wwww,....',
+     '......................',
+     '......................'
+   ],colors:{'.':'rgba(70,90,55,.4)',S:'#7cb342',B:'#1b1b1b',
+     w:'#1976d2',',':'#0d47a1'}}},
+
+  // ── r2 商人·柜台与金币 ──
+  {id:'r2',type:'shop',name:'商 人',en:'MERCHANT',desc:'神秘老者·武器架·堆满金币的柜台',
+   x:340,y:280,stars:2,
+   floor:{data:[
+     '......................',
+     '...HHHH.HHHH.HHHH.....',
+     '...HSSH.HSSH.HSSH.....',
+     '...HSSH.HSSH.HSSH.....',
+     '......................',
+     '.....M................',
+     '....MMM...............',
+     '....MMM...............',
+     '......................',
+     '..GGGGGGGGGGGGGGGG....',
+     '..GYYGYGGYYGGYYGGG....',
+     '..GGGGGGGGGGGGGGGG....',
+     '..gggggggggggggggg....',
+     '......................'
+   ],colors:{'.':'rgba(120,90,50,.45)',H:'#5d4037',S:'#bdbdbd',
+     M:'#d32f2f',G:'#a1887f',Y:'#ffd54f',g:'rgba(0,0,0,.4)'}}},
+
+  // ── r3 长廊·柱列与弓箭手 ──
+  {id:'r3',type:'battle',name:'长 廊',en:'HALL',desc:'低矮拱顶·六根石柱·弓箭手藏身柱后',
+   x:540,y:480,stars:1,
+   floor:{data:[
+     '......................',
+     '...PP....PP....PP.....',
+     '...PP....PP....PP.....',
+     '...PPpp..PPpp..PPpp...',
+     '......................',
+     '......AAAA....rrrr....',
+     '......BWBW....rr......',
+     '......AAAA............',
+     '......................',
+     '...PP....PP....PP.....',
+     '...PP....PP....PP.....',
+     '...PPpp..PPpp..PPpp...',
+     '......................',
+     '......................'
+   ],colors:{'.':'rgba(90,65,45,.5)',P:'#6d4c41',p:'rgba(0,0,0,.45)',
+     A:'#8d6e63',B:'#1b1b1b',W:'#fafafa',r:'#bf360c'}}},
+
+  // ── r4 宝藏·金币堆与红宝石箱 ──
+  {id:'r4',type:'treasure',name:'宝 藏',en:'CHEST',desc:'金币与红宝石宝箱·风险与诱惑并存',
+   x:540,y:280,stars:2,
+   floor:{data:[
+     '......................',
+     '......................',
+     '....yy..........yy....',
+     '...yyyy........yyyy...',
+     '....yy..........yy....',
+     '......................',
+     '.......BBBBBBBB.......',
+     '.......BYYYYYYB.......',
+     '.......BYrYYrYB.......',
+     '.......BYYYYYYB.......',
+     '.......BBBBBBBB.......',
+     '......................',
+     '....yy..yyyyyy..yy....',
+     '...yyyy.yyyyyy.yyyy...'
+   ],colors:{'.':'rgba(140,110,40,.4)',B:'#5d4037',
+     Y:'#ffd54f',y:'#ffc107',r:'#ff5252'}}},
+
+  // ── r5 神龛·紫祭坛+蜡烛+骸骨 ──
+  {id:'r5',type:'shrine',name:'神 龛',en:'SHRINE',desc:'献祭血量·紫色祭坛·四周散落骸骨',
+   x:540,y:680,stars:2,
+   floor:{data:[
+     '......................',
+     '......................',
+     '....cc............cc..',
+     '....CC............CC..',
+     '....||............||..',
+     '......................',
+     '.......PPPPPPPP.......',
+     '.......WWWWWWWW.......',
+     '.......PRPPRPRP.......',
+     '.......PPPPPPPP.......',
+     '......................',
+     '....bb...bbbb...bb....',
+     '...bbBb.bbBBbb.bBbb...',
+     '......................'
+   ],colors:{'.':'rgba(70,50,90,.45)',c:'#fff176',C:'#ff6f00',
+     '|':'#ffcc80',P:'#7e57c2',W:'#ede7f6',R:'#d32f2f',
+     b:'#fafafa',B:'#1a1a1a'}}},
+
+  // ── r6 密室·破墙与未知 ──
+  {id:'r6',type:'hidden',name:'密 室',en:'HIDDEN',desc:'墙后传来回声·破损石壁·满屋问号',
+   x:740,y:680,stars:3,
+   floor:{data:[
+     '......................',
+     '..####..........####..',
+     '..#xx#..........#xx#..',
+     '..####..........####..',
+     '......................',
+     '......????????........',
+     '......????????........',
+     '......????????........',
+     '......????????........',
+     '......????????........',
+     '......................',
+     '..####..........####..',
+     '..#xx#..........#xx#..',
+     '..####..........####..'
+   ],colors:{'.':'rgba(60,60,75,.4)','#':'rgba(120,120,140,.5)',
+     x:'rgba(40,40,55,.7)','?':'rgba(200,200,220,.35)'}}},
+
+  // ── r7 精英·火坑与橙色精英史莱姆 ──
+  {id:'r7',type:'elite',name:'精 英',en:'ELITE',desc:'重甲史莱姆·四角燃烧的火坑·地砖灼热',
+   x:740,y:280,stars:3,
+   floor:{data:[
+     '......................',
+     '..!!!!........!!!!....',
+     '..!FF!........!FF!....',
+     '..!FF!........!FF!....',
+     '..!!!!........!!!!....',
+     '......................',
+     '.......EEEEEEEE.......',
+     '.......EBEEEEBE.......',
+     '.......EEEEEEEE.......',
+     '.......EeeeeeeE.......',
+     '......................',
+     '..!!!!........!!!!....',
+     '..!FF!........!FF!....',
+     '..!!!!........!!!!....'
+   ],colors:{'.':'rgba(110,55,35,.55)','!':'#bf360c',F:'#ff6f00',
+     E:'#ff7043',B:'#1b1b1b',e:'rgba(0,0,0,.5)'}}},
+
+  // ── r8 王座·BOSS+石柱+血迹 ──
+  {id:'r8',type:'boss',name:'王 座',en:'THRONE',desc:'史莱姆王坐镇·石柱矗立·地砖染血',
+   x:960,y:480,stars:3,
+   floor:{data:[
+     '..PP..............PP..',
+     '..PP..............PP..',
+     '..PP..............PP..',
+     '......................',
+     '......TTTTTTTT........',
+     '......TGGGGGGT........',
+     '.....TTKKKKKKTT.......',
+     '.....TGKBKKBKGT.......',
+     '.....TGKKKKKKGT.......',
+     '.....TTTTTTTTTT.......',
+     '......TT....TT........',
+     '......................',
+     '.rr.................rr',
+     'rrrr...............rrr'
+   ],colors:{'.':'rgba(95,30,30,.55)',P:'#5d4037',T:'#3e2723',
+     G:'#ffd54f',K:'#ff8f00',B:'#1b1b1b',r:'#b71c1c'}}},
+];
+
+// 走廊连接 (id1, id2, [optional 'hidden'])
+const corridors=[
+  ['r0','r1'],
+  ['r1','r2'],
+  ['r1','r3'],
+  ['r3','r4'],
+  ['r3','r5'],
+  ['r4','r7'],
+  ['r5','r6','hidden'],
+  ['r2','r7'],
+  ['r7','r8'],
+  ['r6','r8'],
+];
+
+const roomById = id => rooms.find(r=>r.id===id);
+
+// ═══════════════════════════════════
+// DOM
+// ═══════════════════════════════════
+const world=document.getElementById('world');
+const roomContainer=document.getElementById('roomContainer');
+const decoContainer=document.getElementById('decoContainer');
+const corridorSvg=document.getElementById('corridorSvg');
+const infoCard=document.getElementById('infoCard');
+const infoTitle=document.getElementById('infoTitle');
+const infoType=document.getElementById('infoType');
+const infoDesc=document.getElementById('infoDesc');
+const dragHint=document.getElementById('dragHint');
+const zoomIndicator=document.getElementById('zoomIndicator');
+const minimap=document.getElementById('minimap');
+
+const TYPE_LABELS={
+  start:'起 点·START', battle:'战斗·BATTLE',  shop:'商店·SHOP',
+  shrine:'神龛·SHRINE',treasure:'宝藏·TREASURE',hidden:'密室·HIDDEN',
+  elite:'精英·ELITE', boss:'BOSS·BOSS'
+};
+
+// ═══════════════════════════════════
+// 走廊渲染 (元气骑士式直角通道)
+// ═══════════════════════════════════
+function buildCorridors(){
+  let base='', fill='', light='';
+  for(const c of corridors){
+    const a=roomById(c[0]), b=roomById(c[1]);
+    const isHidden = c[2]==='hidden';
+    // 直角折线: 同行水平,同列垂直,否则 L 型
+    let path='';
+    if(Math.abs(a.y-b.y)<6){
+      path=`M${a.x},${a.y} L${b.x},${b.y}`;
+    } else if(Math.abs(a.x-b.x)<6){
+      path=`M${a.x},${a.y} L${b.x},${b.y}`;
+    } else {
+      // L 型: 先水平再垂直
+      path=`M${a.x},${a.y} L${b.x},${a.y} L${b.x},${b.y}`;
+    }
+    const dashAttr = isHidden? ' stroke-dasharray="6 8" opacity="0.45"' : '';
+    base += `<path class="corridor-base" d="${path}"${dashAttr}/>`;
+    fill += `<path class="corridor-fill" d="${path}"${dashAttr}/>`;
+    light+= `<path class="corridor-light" d="${path}"/>`;
+  }
+  corridorSvg.innerHTML = base + fill + light;
+}
+buildCorridors();
+
+// ═══════════════════════════════════
+// 房间中央人物像素图 (14×14)
+// ═══════════════════════════════════
+const ICONS={
+  knight:{data:[
+    '..............',
+    '..............',
+    '.....SSSS.....',
+    '.....SWWS.....',
+    '....SS..SS....',
+    '....BBBBBB....',
+    '....BBRRBB....',
+    '....BBBBBB....',
+    '.....BBBB.....',
+    '....BB..BB....',
+    '....BB..BB....',
+    '....SS..SS....',
+    '..............',
+    '..............'
+  ],colors:{S:'#bdbdbd',W:'#ffe082',B:'#1976d2',R:'#d32f2f'}},
+  slime:{data:[
+    '..............',
+    '..............',
+    '..............',
+    '.....GGGG.....',
+    '....GGGGGG....',
+    '...GGGGGGGG...',
+    '..GGWWGGWWGG..',
+    '..GGWBGGWBGG..',
+    '..GGGGGGGGGG..',
+    '..GGGGGGGGGG..',
+    '...GGGGGGGG...',
+    '....GGGGGG....',
+    '.....G..G.....',
+    '..............'
+  ],colors:{G:'#7cb342',W:'#ffffff',B:'#1b1b1b'}},
+  merchant:{data:[
+    '..............',
+    '..............',
+    '.....HHHH.....',
+    '....HSSSSH....',
+    '....HSWWSH....',
+    '....SSWWSS....',
+    '....HHHHHH....',
+    '...MMMMMMMM...',
+    '...MMYMMYMM...',
+    '...MMMMMMMM...',
+    '...MMMMMMMM...',
+    '....MM..MM....',
+    '....KK..KK....',
+    '..............'
+  ],colors:{H:'#5d4037',S:'#bdbdbd',W:'#ffe0b2',M:'#d32f2f',Y:'#ffd54f',K:'#3e2723'}},
+  archer:{data:[
+    '..............',
+    '..............',
+    '.....YYYY.....',
+    '....YWWWWY....',
+    '....YWBWBY....',
+    '....YYWWYY....',
+    '.....SSSS.....',
+    '...AABBBBAA...',
+    '..AaABBBBAaA..',
+    '...AABBBBAA...',
+    '....SSSSSS....',
+    '....BB..BB....',
+    '....BB..BB....',
+    '..............'
+  ],colors:{Y:'#fdd835',W:'#ffe0b2',B:'#1b1b1b',S:'#558b2f',A:'#6d4c41',a:'#ffeb3b'}},
+  chest:{data:[
+    '..............',
+    '..............',
+    '..............',
+    '....BBBBBB....',
+    '...BYYYYYYB...',
+    '...BYRRRRYB...',
+    '...BYYYYYYB...',
+    '..BBBBBBBBBB..',
+    '..BYYYLYYYYB..',
+    '..BBBBBBBBBB..',
+    '..BYYYYYYYYB..',
+    '..BBBBBBBBBB..',
+    '..............',
+    '..............'
+  ],colors:{B:'#5d4037',Y:'#ffd54f',R:'#d32f2f',L:'#ffeb3b'}},
+  shrine:{data:[
+    '..............',
+    '.....cccc.....',
+    '.....FFFF.....',
+    '.....||||.....',
+    '..............',
+    '....WWWWWW....',
+    '...WBWWWBW....',
+    '...WBWWWBW....',
+    '....WWWWWW....',
+    '....PPPPPP....',
+    '...PPPPPPPP...',
+    '..PPPPPPPPPP..',
+    '..PPPPPPPPPP..',
+    '..............'
+  ],colors:{c:'#fff176',F:'#ff9800','|':'#ffe0b2',W:'#fafafa',B:'#1a1a1a',P:'#7e57c2'}},
+  hidden:{data:[
+    '..............',
+    '..............',
+    '.....????.....',
+    '....??..??....',
+    '....??..??....',
+    '........??....',
+    '.......??.....',
+    '......??......',
+    '......??......',
+    '......??......',
+    '..............',
+    '......??......',
+    '......??......',
+    '..............'
+  ],colors:{'?':'#bdbdbd'}},
+  eliteSlime:{data:[
+    '..............',
+    '..............',
+    '.....!OO!.....',
+    '....OOOOOO....',
+    '...!OOOOOO!...',
+    '..OOWWOOWWOO..',
+    '..OOWBOOWBOO..',
+    '..OOOOOOOOOO..',
+    '..OOOOOOOOOO..',
+    '...OOOOOOOO...',
+    '....!OOOO!....',
+    '.....!OO!.....',
+    '..............',
+    '..............'
+  ],colors:{O:'#ff7043','!':'#bf360c',W:'#ffffff',B:'#1b1b1b'}},
+  bossSlime:{data:[
+    '..............',
+    '.....YYYY.....',
+    '....YYRRYY....',
+    '....YYYYYY....',
+    '..............',
+    '....RRRRRR....',
+    '...RRRRRRRR...',
+    '..RRWWRRWWRR..',
+    '..RRWBRRWBRR..',
+    '..RRRRRRRRRR..',
+    '..RRRRRRRRRR..',
+    '..RRRRRRRRRR..',
+    '...RRRRRRRR...',
+    '....RRRRRR....'
+  ],colors:{Y:'#ffd54f',R:'#c62828',W:'#ffffff',B:'#1b1b1b'}}
+};
+const ROOM_ICON_MAP={r0:'knight',r1:'slime',r2:'merchant',r3:'archer',r4:'chest',r5:'shrine',r6:'hidden',r7:'eliteSlime',r8:'bossSlime'};
+
+// ═══════════════════════════════════
+// 像素图标渲染
+// ═══════════════════════════════════
+function renderPixelArt(container,data,colors,size){
+  const rows=data.length, cols=data[0].length;
+  container.style.gridTemplateColumns='repeat('+cols+','+size+'px)';
+  container.style.gridTemplateRows='repeat('+rows+','+size+'px)';
+  for(let r=0;r<rows;r++){
+    for(let c=0;c<cols;c++){
+      const ch=data[r][c];
+      const el=document.createElement('div');
+      el.style.width=size+'px';
+      el.style.height=size+'px';
+      el.style.backgroundColor=colors[ch]||'transparent';
+      container.appendChild(el);
+    }
+  }
+}
+
+// ═══════════════════════════════════
+// 房间节点渲染
+// ═══════════════════════════════════
+function getRoomDoors(room){
+  const dirs={top:false,bottom:false,left:false,right:false};
+  for(const c of corridors){
+    if(c[2]==='hidden')continue;
+    const other = c[0]===room.id ? roomById(c[1])
+                : c[1]===room.id ? roomById(c[0]) : null;
+    if(!other)continue;
+    const dx=other.x-room.x, dy=other.y-room.y;
+    if(Math.abs(dx)>Math.abs(dy)){
+      if(dx>0)dirs.right=true; else dirs.left=true;
+    } else {
+      if(dy>0)dirs.bottom=true; else dirs.top=true;
+    }
+  }
+  return dirs;
+}
+
+rooms.forEach((rm,index)=>{
+  const node=document.createElement('div');
+  node.className='room-node';
+  node.style.left=rm.x+'px';
+  node.style.top =rm.y+'px';
+
+  const tile=document.createElement('div');
+  tile.className='room-tile type-'+rm.type;
+
+  // 房间内部俯视背景 (按 floor.data 渲染)
+  const floor=document.createElement('div');
+  floor.className='room-floor';
+  const fd=rm.floor.data, fc=rm.floor.colors;
+  const cols=fd[0].length, rowsN=fd.length;
+  floor.style.gridTemplateColumns='repeat('+cols+',1fr)';
+  floor.style.gridTemplateRows   ='repeat('+rowsN+',1fr)';
+  for(let r=0;r<rowsN;r++){
+    for(let c=0;c<cols;c++){
+      const ch=fd[r][c];
+      const ft=document.createElement('div');
+      ft.className='floor-tile';
+      ft.style.backgroundColor=fc[ch]||'transparent';
+      floor.appendChild(ft);
+    }
+  }
+  tile.appendChild(floor);
+
+  // 房间中央人物像素图
+  const iconKey=ROOM_ICON_MAP[rm.id];
+  const iconDef=iconKey && ICONS[iconKey];
+  if(iconDef){
+    const iconWrap=document.createElement('div');
+    iconWrap.className='room-icon';
+    const art=document.createElement('div');
+    art.className='pixel-art';
+    iconWrap.appendChild(art);
+    tile.appendChild(iconWrap);
+    renderPixelArt(art,iconDef.data,iconDef.colors,4);
+  }
+
+  // 门
+  const doors=getRoomDoors(rm);
+  for(const dir of ['top','bottom','left','right']){
+    if(doors[dir]){
+      const d=document.createElement('div');
+      d.className='room-door '+dir;
+      tile.appendChild(d);
+    }
+  }
+
+  // 星级
+  if(rm.type!=='start'){
+    const starsDiv=document.createElement('div');
+    starsDiv.className='room-stars';
+    for(let s=0;s<3;s++){
+      const star=document.createElement('div');
+      star.className='star'+(s>=rm.stars?' empty':'');
+      starsDiv.appendChild(star);
+    }
+    tile.appendChild(starsDiv);
+  }
+
+  // 类型标签
+  const typeTag=document.createElement('div');
+  typeTag.className='room-type-tag '+rm.type;
+  typeTag.textContent=({
+    start:'START', battle:'BATTLE', shop:'SHOP',
+    shrine:'SHRINE', treasure:'TREASURE', hidden:'???',
+    elite:'ELITE', boss:'BOSS'
+  })[rm.type];
+  tile.appendChild(typeTag);
+
+  // 房间名(底部)
+  const lbl=document.createElement('div');
+  lbl.className='room-label';
+  lbl.textContent=rm.name;
+  tile.appendChild(lbl);
+
+  node.appendChild(tile);
+
+  node.addEventListener('mouseenter',()=>{
+    infoTitle.textContent=rm.name;
+    infoType.textContent=TYPE_LABELS[rm.type]||'';
+    infoDesc.textContent=rm.desc;
+    infoCard.classList.add('visible');
+  });
+  node.addEventListener('mouseleave',()=>infoCard.classList.remove('visible'));
+  node.addEventListener('click',(e)=>{
+    e.stopPropagation();e.preventDefault();
+    burstAndNavigate(rm,node);
+  });
+  roomContainer.appendChild(node);
+});
+
+// ═══════════════════════════════════
+// 小地图
+// ═══════════════════════════════════
+const minimapBg=document.createElement('div');
+minimapBg.className='minimap-bg';
+minimap.appendChild(minimapBg);
+
+// 小地图走廊
+for(const c of corridors){
+  const a=roomById(c[0]), b=roomById(c[1]);
+  const ax=a.x/MAP_W*140, ay=a.y/MAP_H*80;
+  const bx=b.x/MAP_W*140, by=b.y/MAP_H*80;
+  // 同行/同列简单线
+  if(Math.abs(a.y-b.y)<6 || Math.abs(a.x-b.x)<6){
+    const seg=document.createElement('div');
+    seg.className='minimap-corridor';
+    seg.style.left=Math.min(ax,bx)+'px';
+    seg.style.top =Math.min(ay,by)+'px';
+    seg.style.width =(Math.abs(bx-ax)||2)+'px';
+    seg.style.height=(Math.abs(by-ay)||2)+'px';
+    if(c[2]==='hidden')seg.style.opacity='.3';
+    minimap.appendChild(seg);
+  } else {
+    // L 型: 两段
+    const h=document.createElement('div');
+    h.className='minimap-corridor';
+    h.style.left=Math.min(ax,bx)+'px';
+    h.style.top=ay+'px';
+    h.style.width=Math.abs(bx-ax)+'px';
+    h.style.height='2px';
+    if(c[2]==='hidden')h.style.opacity='.3';
+    minimap.appendChild(h);
+    const v=document.createElement('div');
+    v.className='minimap-corridor';
+    v.style.left=bx+'px';
+    v.style.top=Math.min(ay,by)+'px';
+    v.style.width='2px';
+    v.style.height=Math.abs(by-ay)+'px';
+    if(c[2]==='hidden')v.style.opacity='.3';
+    minimap.appendChild(v);
+  }
+}
+// 小地图房间
+rooms.forEach(rm=>{
+  const dot=document.createElement('div');
+  dot.className='minimap-room '+rm.type;
+  dot.style.left=(rm.x/MAP_W*140-4)+'px';
+  dot.style.top =(rm.y/MAP_H*80-3)+'px';
+  minimap.appendChild(dot);
+});
+const minimapView=document.createElement('div');
+minimapView.className='minimap-view';
+minimapView.id='minimapView';
+minimap.appendChild(minimapView);
+
+// ═══════════════════════════════════
+// 像素装饰 — 地牢氛围
+// ═══════════════════════════════════
+const DPX=3;
+function renderDecoPixel(container,data,colors){
+  const rows=data.length, cols=data[0].length;
+  container.style.gridTemplateColumns='repeat('+cols+','+DPX+'px)';
+  container.style.gridTemplateRows='repeat('+rows+','+DPX+'px)';
+  for(let r=0;r<rows;r++){
+    for(let c=0;c<cols;c++){
+      const ch=data[r][c];
+      const el=document.createElement('div');
+      el.style.width=DPX+'px';
+      el.style.height=DPX+'px';
+      el.style.backgroundColor=colors[ch]||'transparent';
+      container.appendChild(el);
+    }
+  }
+}
+function addDeco(x,y,cls,data,colors,extraEl){
+  const wrap=document.createElement('div');
+  wrap.className='pixel-deco '+cls;
+  wrap.style.left=x+'px'; wrap.style.top=y+'px';
+  const art=document.createElement('div');
+  art.className='deco-art';
+  wrap.appendChild(art);
+  if(extraEl) wrap.appendChild(extraEl);
+  decoContainer.appendChild(wrap);
+  renderDecoPixel(art,data,colors);
+}
+
+// ── 火把 (4个) ──
+const torchData=[
+  '        ',
+  '        ',
+  '   YY   ',
+  '  YOYY  ',
+  '  YOOY  ',
+  '   OO   ',
+  '   BB   ',
+  '   BB   ',
+  '   BB   ',
+  '   BB   '
+];
+const torchColors={Y:'#ffd54f',O:'#ff6f00',B:'#3e2723'};
+function makeFlame(){
+  const f=document.createElement('div');
+  f.className='deco-flame';
+  f.style.left='5px'; f.style.top='-6px';
+  return f;
+}
+addDeco( 80,180,'deco-torch',torchData,torchColors,makeFlame());
+addDeco(440, 80,'deco-torch',torchData,torchColors,makeFlame());
+addDeco(820,150,'deco-torch',torchData,torchColors,makeFlame());
+addDeco(1080,720,'deco-torch',torchData,torchColors,makeFlame());
+addDeco(120,800,'deco-torch',torchData,torchColors,makeFlame());
+
+// ── 蝙蝠群 (3只) ──
+const batData=[
+  '              ',
+  '  B        B  ',
+  ' BBB      BBB ',
+  ' BBBB BB BBBB ',
+  '  BBBBBBBBBB  ',
+  '   BB B  BB   ',
+  '              '
+];
+addDeco(260, 100,'deco-bat',batData,{B:'#1a0a14'});
+addDeco(680,  60,'deco-bat',batData,{B:'#1a0a14'});
+addDeco(900,820,'deco-bat',batData,{B:'#1a0a14'});
+
+// ── 蜘蛛网 (2张) ──
+const webData=[
+  '          ',
+  ' WWWWWWWW ',
+  ' W W W W  ',
+  '  W W W W ',
+  ' W W W W  ',
+  '  W W W W ',
+  ' W W W W  ',
+  '          '
+];
+addDeco( 30, 30,'deco-web',webData,{W:'rgba(220,220,230,.35)'});
+addDeco(1130, 30,'deco-web',webData,{W:'rgba(220,220,230,.35)'});
+addDeco(1130,890,'deco-web',webData,{W:'rgba(220,220,230,.35)'});
+
+// ── 骷髅头 (2个) ──
+const skullData=[
+  '          ',
+  '   WWWW   ',
+  '  WWWWWW  ',
+  '  WBWWBW  ',
+  '  WWWWWW  ',
+  '   WWWW   ',
+  '   W  W   ',
+  '          '
+];
+addDeco(220,820,'deco-skull',skullData,{W:'#fafafa',B:'#1a1a1a'});
+addDeco(1020,200,'deco-skull',skullData,{W:'#fafafa',B:'#1a1a1a'});
+
+// ── 苹果 (主题元素, 4颗) ──
+const appleData=[
+  '        ',
+  '   GG   ',
+  '   B    ',
+  '  RRRR  ',
+  ' RRRRRR ',
+  ' RRRRRR ',
+  '  RRRR  ',
+  '        '
+];
+const appleColors={R:'#e53935',G:'#558b2f',B:'#3e2723'};
+addDeco( 60,420,'deco-apple',appleData,appleColors);
+addDeco(440,820,'deco-apple',appleData,appleColors);
+addDeco(880, 60,'deco-apple',appleData,appleColors);
+addDeco(1100,440,'deco-apple',appleData,appleColors);
+
+// ── 大锅 ──
+addDeco(700,150,'',[
+  '              ',
+  '  R        R  ',
+  '   R  RR  R   ',
+  '    RRRRRR    ',
+  '   BBBBBBBB   ',
+  '   BBBBBBBB   ',
+  '   BBBBBBBB   ',
+  '    BBBBBB    ',
+  '              '
+],{B:'#4e342e',R:'rgba(255,140,60,.7)'});
+
+// ── 石碑 ──
+addDeco(420,720,'',[
+  '          ',
+  '   GGGG   ',
+  '  GGGGGG  ',
+  '  GBBBBG  ',
+  '  GBYBBG  ',
+  '  GBBBYG  ',
+  '  GBBBBG  ',
+  '  GGGGGG  ',
+  '  GGGGGG  ',
+  '          '
+],{G:'#5a5560',B:'#1a1a1a',Y:'#ffd54f'});
+
+// ═══════════════════════════════════
+// 状态
+// ═══════════════════════════════════
+let worldX=0,worldY=0,zoom=1;
+const ZOOM_MIN=.5, ZOOM_MAX=3;
+let dragging=false,dragStartX,dragStartY,startWorldX,startWorldY;
+let hasInteracted=false;
+
+function clampWorld(){
+  const vw=window.innerWidth, vh=window.innerHeight;
+  const visW=vw/zoom, visH=vh/zoom;
+  if(visW>=MAP_W){worldX=(vw-MAP_W*zoom)/2}
+  else{worldX=Math.max(vw-MAP_W*zoom,Math.min(0,worldX))}
+  if(visH>=MAP_H){worldY=(vh-MAP_H*zoom)/2}
+  else{worldY=Math.max(vh-MAP_H*zoom,Math.min(0,worldY))}
+}
+function updateWorld(){
+  clampWorld();
+  world.style.transform='translate('+worldX+'px,'+worldY+'px) scale('+zoom+')';
+  const v=document.getElementById('minimapView');
+  if(v){
+    v.style.left=(-worldX/zoom/MAP_W*140)+'px';
+    v.style.top =(-worldY/zoom/MAP_H*80)+'px';
+    v.style.width =(window.innerWidth/zoom/MAP_W*140)+'px';
+    v.style.height=(window.innerHeight/zoom/MAP_H*80)+'px';
+  }
+}
+
+function onDragStart(e){
+  if(e.target.closest('.room-node'))return;
+  dragging=true;
+  dragStartX=e.clientX; dragStartY=e.clientY;
+  startWorldX=worldX; startWorldY=worldY;
+  if(!hasInteracted){hasInteracted=true; dragHint.classList.add('fade')}
+}
+function onDragMove(e){
+  if(!dragging)return;
+  worldX=startWorldX+(e.clientX-dragStartX);
+  worldY=startWorldY+(e.clientY-dragStartY);
+  updateWorld();
+}
+function onDragEnd(){dragging=false}
+
+world.addEventListener('mousedown',onDragStart);
+window.addEventListener('mousemove',(e)=>{
+  onDragMove(e);
+  if(infoCard.classList.contains('visible')){
+    infoCard.style.left=(e.clientX+22)+'px';
+    infoCard.style.top =(e.clientY-10)+'px';
+  }
+});
+window.addEventListener('mouseup',onDragEnd);
+world.addEventListener('touchstart',(e)=>{
+  if(e.target.closest('.room-node'))return;
+  if(e.touches.length===1){const t=e.touches[0]; onDragStart({clientX:t.clientX,clientY:t.clientY})}
+});
+window.addEventListener('touchmove',(e)=>{
+  if(!dragging||e.touches.length!==1)return;
+  const t=e.touches[0]; onDragMove({clientX:t.clientX,clientY:t.clientY});
+});
+window.addEventListener('touchend',onDragEnd);
+
+document.addEventListener('wheel',(e)=>{
+  e.preventDefault();
+  const oldZoom=zoom;
+  zoom=Math.max(ZOOM_MIN,Math.min(ZOOM_MAX,zoom-e.deltaY*0.001*zoom));
+  const mx=e.clientX, my=e.clientY;
+  const mapX=(mx-worldX)/oldZoom, mapY=(my-worldY)/oldZoom;
+  worldX=mx-mapX*zoom; worldY=my-mapY*zoom;
+  updateWorld();
+  zoomIndicator.textContent='ZOOM '+Math.round(zoom*100)+'%';
+  if(!hasInteracted){hasInteracted=true; dragHint.classList.add('fade')}
+},{passive:false});
+
+// 光标粒子
+let lastParticleTime=0;
+document.addEventListener('mousemove',(e)=>{
+  const now=Date.now();
+  if(now-lastParticleTime<32)return;
+  lastParticleTime=now;
+  const p=document.createElement('div');
+  p.className='cursor-particle';
+  const size=3+Math.random()*4;
+  const colorsA=['#ff8a80','#ffab91','#ffd54f','#bcaaa4'];
+  const c=colorsA[Math.floor(Math.random()*colorsA.length)];
+  const angle=Math.random()*Math.PI*2, dist=12+Math.random()*22;
+  p.style.cssText=`width:${size}px;height:${size}px;background:${c};left:${e.clientX}px;top:${e.clientY}px;--dx:${Math.cos(angle)*dist}px;--dy:${Math.sin(angle)*dist}px;box-shadow:0 0 6px ${c};`;
+  document.body.appendChild(p);
+  setTimeout(()=>p.remove(),700);
+});
+
+// 环境粒子(火星上飘)
+function spawnEnvParticle(){
+  const p=document.createElement('div');
+  p.className='env-particle';
+  const size=2+Math.random()*3;
+  const colorsB=['rgba(255,170,80,.4)','rgba(255,90,60,.3)','rgba(255,213,79,.3)','rgba(180,180,200,.18)'];
+  const c=colorsB[Math.floor(Math.random()*colorsB.length)];
+  const x=Math.random()*MAP_W, y=Math.random()*MAP_H;
+  const dur=5+Math.random()*8;
+  p.style.cssText=`width:${size}px;height:${size}px;background:${c};left:${x}px;top:${y}px;animation-duration:${dur}s;animation-delay:${Math.random()*5}s;box-shadow:0 0 ${size*2}px ${c};`;
+  world.appendChild(p);
+  setTimeout(()=>p.remove(),(dur+5)*1000);
+}
+setInterval(spawnEnvParticle,500);
+for(let i=0;i<30;i++) setTimeout(spawnEnvParticle,i*180);
+
+// 点击爆发 + 跳转
+function burstAndNavigate(rm,node){
+  const rect=node.querySelector('.room-floor').getBoundingClientRect();
+  const cx=rect.left+rect.width/2, cy=rect.top+rect.height/2;
+  const palette=Object.values(rm.floor.colors).filter(c=>c && !String(c).startsWith('rgba(0'));
+  for(let i=0;i<54;i++){
+    const p=document.createElement('div');
+    p.className='burst-particle';
+    const size=4+Math.random()*7;
+    const c=palette[Math.floor(Math.random()*palette.length)];
+    const angle=Math.random()*Math.PI*2, dist=60+Math.random()*180;
+    p.style.cssText=`width:${size}px;height:${size}px;background:${c};left:${cx}px;top:${cy}px;--bx:${Math.cos(angle)*dist}px;--by:${Math.sin(angle)*dist}px;box-shadow:0 0 10px ${c},0 0 22px ${c};`;
+    document.body.appendChild(p);
+    setTimeout(()=>p.remove(),950);
+  }
+  const flash=document.createElement('div');
+  flash.className='screen-flash';
+  document.body.appendChild(flash);
+  setTimeout(()=>flash.remove(),600);
+
+  // 跳转地牢
+  setTimeout(()=>{
+    window.location.href='dungeon.html?room='+rm.id+'&type='+rm.type;
+  },420);
+}
+
+// 键盘平移
+window.addEventListener('keydown',(e)=>{
+  const step=60/zoom;
+  switch(e.key){
+    case 'ArrowUp':   worldY+=step; break;
+    case 'ArrowDown': worldY-=step; break;
+    case 'ArrowLeft': worldX+=step; break;
+    case 'ArrowRight':worldX-=step; break;
+    default:return;
+  }
+  updateWorld();
+  if(!hasInteracted){hasInteracted=true; dragHint.classList.add('fade')}
+});
+
+window.addEventListener('resize',updateWorld);
+
+// 初始: 宽度撑满
+zoom=window.innerWidth/MAP_W;
+worldX=0;
+worldY=(window.innerHeight-MAP_H*zoom)/2;
+updateWorld();
+zoomIndicator.textContent='ZOOM '+Math.round(zoom*100)+'%';
+})();
+</script>
+</body>
+</html>

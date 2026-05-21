@@ -131,20 +131,23 @@ body {
 <a href="index.html" class="back-btn">← 返回</a>
 
 <div class="intro-wrap" id="introWrap">
-  <h1 class="title">未 完 成 的 探 索</h1>
-  <p class="subtitle">- UNFINISHED -</p>
+  <h1 class="title">苹 果 地 牢</h1>
+  <p class="subtitle">- APPLE DUNGEON -</p>
   <p class="welcome">
-    还有未完成的冒险<br>
-    在前方等待着你。<br>
-    继续前行，<br>
-    直到世界的尽头。
+    骑士踏入了幽暗的地牢，<br>
+    史莱姆与弓箭手潜伏其中。<br>
+    拔出你的剑，<br>
+    消灭史莱姆王！
   </p>
-  <button class="enter-btn" id="enterBtn">进 入</button>
+  <a class="enter-btn" href="dungeon.html">进 入</a>
 </div>
 
 <script>
-document.getElementById('enterBtn').addEventListener('click', function() {
+document.querySelector('.enter-btn').addEventListener('click', function(e) {
+  e.preventDefault();
+  var href=this.getAttribute('href');
   document.getElementById('introWrap').classList.add('fade-out');
+  setTimeout(function(){window.location.href=href},400);
 });
 </script>
 </body>
